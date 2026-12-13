@@ -6,23 +6,17 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
-    "icon": "./assets/app-icon.jpg",
+    "icon": "./assets/app-icon.png",
     "android": {
       "package": "com.nimatekido.wallpapers",
       "versionCode": 2,
-      "permissions": [
-        "android.permission.SET_WALLPAPER"
-      ],
+      "permissions": ["android.permission.SET_WALLPAPER"],
       "adaptiveIcon": {
-        "foregroundImage": "./assets/app-icon.jpg",
+        "foregroundImage": "./assets/app-icon.png",
         "backgroundColor": "#050512"
       }
     },
-    "plugins": [
-      "expo-router"
-    ],
-    "experiments": {
-      "typedRoutes": false
-    }
+    "plugins": ["expo-router"],
+    "experiments": {"typedRoutes": false}
   }
 }
