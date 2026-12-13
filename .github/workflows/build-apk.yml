@@ -29,7 +29,8 @@ jobs:
               print('Downloaded', name, len(data))
           PY
       - run: npm install --no-audit --no-fund
-      - run: npx expo prebuild --platform android --non-interactive
+      - name: Generate Android project
+        run: CI=1 npx expo prebuild --platform android
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
