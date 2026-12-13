@@ -3,6 +3,7 @@ import {View,Text,TextInput,ScrollView,Pressable,Dimensions,Alert,ActivityIndica
 import {Image} from "expo-image";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as MediaLibrary from "expo-media-library";
+import {Asset} from "expo-asset";
 import {SafeAreaView} from "react-native-safe-area-context";
 const wallpapers = [
   { id: 1, title: "والپیپر 01", source: require("./assets/wallpapers/002704fc-3615-4e2d-b665-86b638ee99dc.png") },
@@ -48,7 +49,7 @@ export default function Home(){
  useEffect(()=>{AsyncStorage.getItem("favorites").then(v=>{if(v)setFavs(JSON.parse(v))}).catch(()=>{});},[]);
  const shown=useMemo(()=>wallpapers.filter(x=>(tab==="all"||favs.includes(x.id))&&x.title.includes(query.trim())),[tab,favs,query]);
  const toggle=async(id:number)=>{const next=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];setFavs(next);await AsyncStorage.setItem("favorites",JSON.stringify(next));};
- const save=async()=>{if(!selected)return;setSaving(true);try{const p=await MediaLibrary.requestPermissionsAsync();if(!p.granted){Alert.alert("دسترسی لازم است","برای ذخیره تصویر، اجازه دسترسی به گالری را فعال کن.");return;}const asset=Image.resolveAssetSource(selected.source);await MediaLibrary.saveToLibraryAsync(asset.uri);Alert.alert("انجام شد","والپیپر در گالری گوشی ذخیره شد.");}catch(e){Alert.alert("خطا","ذخیره تصویر انجام نشد. دوباره تلاش کن.");}finally{setSaving(false)}};
+ const save=async()=>{if(!selected)return;setSaving(true);try{const p=await MediaLibrary.requestPermissionsAsync();if(!p.granted){Alert.alert("دسترسی لازم است","برای ذخیره تصویر، اجازه دسترسی به گالری را فعال کن.");return;}const asset=Asset.fromModule(selected.source);await asset.downloadAsync();await MediaLibrary.saveToLibraryAsync(asset.localUri ?? asset.uri);Alert.alert("انجام شد","والپیپر در گالری گوشی ذخیره شد.");}catch(e){Alert.alert("خطا","ذخیره تصویر انجام نشد. دوباره تلاش کن.");}finally{setSaving(false)}};
  return <SafeAreaView style={{flex:1,backgroundColor:C.bg}}>
  <ScrollView contentContainerStyle={{padding:18,paddingBottom:40}}>
  <View style={{padding:18,borderRadius:24,backgroundColor:C.panel,marginBottom:18,borderWidth:1,borderColor:"#55317A"}}>
