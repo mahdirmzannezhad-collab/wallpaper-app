@@ -27,7 +27,7 @@ jobs:
                   data = r.read()
               pathlib.Path('assets/wallpapers', name).write_bytes(data)
               print('Downloaded', name, len(data))
-              if name == "30f0662e-2a3a-4ef4-a19d-9e583bd34034.png":
+              if name == "30f0662e-2a3f-4ef4-a19d-9e583bd34034.png":
                   pathlib.Path('assets/wallpapers', 'wallpaper-10.png').write_bytes(data)
                   print('Created stable alias wallpaper-10.png', len(data))
           PY
