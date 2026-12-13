@@ -27,10 +27,15 @@ jobs:
                   data = r.read()
               pathlib.Path('assets/wallpapers', name).write_bytes(data)
               print('Downloaded', name, len(data))
+              if name == "30f0662e-2a3a-4ef4-a19d-9e583bd34034.png":
+                  pathlib.Path('assets/wallpapers', 'wallpaper-10.png').write_bytes(data)
+                  print('Created stable alias wallpaper-10.png', len(data))
           PY
       - run: npm install --no-audit --no-fund
       - name: Generate Android project
         run: CI=1 npx expo prebuild --platform android
+      - name: Verify bundled wallpaper 10
+        run: test -s assets/wallpapers/wallpaper-10.png
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
