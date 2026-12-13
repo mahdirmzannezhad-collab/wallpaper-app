@@ -16,7 +16,7 @@ const wallpapers = [
   { id: 7, title: "والپیپر 07", source: require("../assets/wallpapers/20640430-7c3e-41dc-bb70-bf5a1efd46d2.png") },
   { id: 8, title: "والپیپر 08", source: require("../assets/wallpapers/231f3415-3430-4af8-88a3-a8f79fe1f74f.png") },
   { id: 9, title: "والپیپر 09", source: require("../assets/wallpapers/237413ee-0690-4094-94ba-d616cfa66981.png") },
-  { id: 10, title: "والپیپر 10", source: require("../assets/wallpapers/30f0662e-2a3a-4ef4-a19d-9e583bd34034.png") },
+  { id: 10, title: "والپیپر 10", source: require("../assets/wallpapers/wallpaper-10.png") },
   { id: 11, title: "والپیپر 11", source: require("../assets/wallpapers/3967549f-3244-49d7-b062-0766a64e75b5.png") },
   { id: 12, title: "والپیپر 12", source: require("../assets/wallpapers/52f3a2b2-0409-4f3c-9096-83188aeba864.png") },
   { id: 13, title: "والپیپر 13", source: require("../assets/wallpapers/69f50016-0410-4e1f-b3cf-729095ac3915.png") },
