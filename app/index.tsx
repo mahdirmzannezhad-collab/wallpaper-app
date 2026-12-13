@@ -1,3 +1,4 @@
+// The Android workflow downloads and bundles all 35 wallpaper assets before packaging.
 import React,{useMemo,useState,useEffect} from "react";
 import {View,Text,TextInput,ScrollView,Pressable,Dimensions,Alert,ActivityIndicator} from "react-native";
 import {Image} from "expo-image";
