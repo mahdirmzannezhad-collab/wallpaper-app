@@ -6,13 +6,13 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
-    "icon": "./assets/app-icon.png",
+    "icon": "./assets/app-icon.jpg",
     "android": {
       "package": "com.nimatekido.wallpapers",
       "versionCode": 3,
       "permissions": ["android.permission.SET_WALLPAPER"],
       "adaptiveIcon": {
-        "foregroundImage": "./assets/app-icon.png",
+        "foregroundImage": "./assets/app-icon.jpg",
         "backgroundColor": "#050512"
       }
     },
