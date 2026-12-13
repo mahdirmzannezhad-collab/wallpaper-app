@@ -2,9 +2,10 @@ import React,{useMemo,useState,useEffect} from "react";
 import {View,Text,TextInput,ScrollView,Pressable,Dimensions,Alert,ActivityIndicator} from "react-native";
 import {Image} from "expo-image";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as MediaLibrary from "expo-media-library";
 import {Asset} from "expo-asset";
 import {SafeAreaView} from "react-native-safe-area-context";
+import WallpaperManager, {WallpaperTarget} from "../modules/wallpaper-manager";
+
 const wallpapers = [
   { id: 1, title: "والپیپر 01", source: require("../assets/wallpapers/002704fc-3615-4e2d-b665-86b638ee99dc.png") },
   { id: 2, title: "والپیپر 02", source: require("../assets/wallpapers/025a85fd-5ea1-48e1-a67d-a85a8a8cc3f0.png") },
@@ -15,7 +16,7 @@ const wallpapers = [
   { id: 7, title: "والپیپر 07", source: require("../assets/wallpapers/20640430-7c3e-41dc-bb70-bf5a1efd46d2.png") },
   { id: 8, title: "والپیپر 08", source: require("../assets/wallpapers/231f3415-3430-4af8-88a3-a8f79fe1f74f.png") },
   { id: 9, title: "والپیپر 09", source: require("../assets/wallpapers/237413ee-0690-4094-94ba-d616cfa66981.png") },
-  { id: 10, title: "والپیپر 10", source: require("../assets/wallpapers/30f0662e-2a3f-4ef4-a19d-9e583bd34034.png") },
+  { id: 10, title: "والپیپر 10", source: require("../assets/wallpapers/30f0662e-2a3a-4ef4-a19d-9e583bd34034.png") },
   { id: 11, title: "والپیپر 11", source: require("../assets/wallpapers/3967549f-3244-49d7-b062-0766a64e75b5.png") },
   { id: 12, title: "والپیپر 12", source: require("../assets/wallpapers/52f3a2b2-0409-4f3c-9096-83188aeba864.png") },
   { id: 13, title: "والپیپر 13", source: require("../assets/wallpapers/69f50016-0410-4e1f-b3cf-729095ac3915.png") },
@@ -42,14 +43,41 @@ const wallpapers = [
   { id: 34, title: "والپیپر 34", source: require("../assets/wallpapers/image (3).jpg") },
   { id: 35, title: "والپیپر 35", source: require("../assets/wallpapers/image.jpg") }
 ];
+
 const C={bg:"#090711",panel:"#171226",panel2:"#211735",purple:"#9B5CFF",pink:"#F044D8",text:"#F8F3FF",muted:"#A99DBB",gold:"#FFC857"};
 const W=Dimensions.get("window").width; const GAP=10; const TILE=(W-36)/2;
+
 export default function Home(){
- const [query,setQuery]=useState(""); const [tab,setTab]=useState<"all"|"fav">("all"); const [favs,setFavs]=useState<number[]>([]); const [selected,setSelected]=useState<any>(null); const [saving,setSaving]=useState(false);
+ const [query,setQuery]=useState("");
+ const [tab,setTab]=useState<"all"|"fav">("all");
+ const [favs,setFavs]=useState<number[]>([]);
+ const [selected,setSelected]=useState<any>(null);
+ const [setting,setSetting]=useState(false);
+ const [showTargets,setShowTargets]=useState(false);
+
  useEffect(()=>{AsyncStorage.getItem("favorites").then(v=>{if(v)setFavs(JSON.parse(v))}).catch(()=>{});},[]);
  const shown=useMemo(()=>wallpapers.filter(x=>(tab==="all"||favs.includes(x.id))&&x.title.includes(query.trim())),[tab,favs,query]);
  const toggle=async(id:number)=>{const next=favs.includes(id)?favs.filter(x=>x!==id):[...favs,id];setFavs(next);await AsyncStorage.setItem("favorites",JSON.stringify(next));};
- const save=async()=>{if(!selected)return;setSaving(true);try{const p=await MediaLibrary.requestPermissionsAsync();if(!p.granted){Alert.alert("دسترسی لازم است","برای ذخیره تصویر، اجازه دسترسی به گالری را فعال کن.");return;}const asset=Asset.fromModule(selected.source);await asset.downloadAsync();await MediaLibrary.saveToLibraryAsync(asset.localUri ?? asset.uri);Alert.alert("انجام شد","والپیپر در گالری گوشی ذخیره شد.");}catch(e){Alert.alert("خطا","ذخیره تصویر انجام نشد. دوباره تلاش کن.");}finally{setSaving(false)}};
+
+ const setAsWallpaper=async(target:WallpaperTarget)=>{
+  if(!selected||setting)return;
+  setSetting(true);
+  setShowTargets(false);
+  try{
+   const asset=Asset.fromModule(selected.source);
+   await asset.downloadAsync();
+   const imageUri=asset.localUri;
+   if(!imageUri)throw new Error("تصویر آماده استفاده نشد.");
+   await WallpaperManager.setWallpaper(imageUri,target);
+   const targetLabel=target==="home"?"صفحه اصلی":target==="lock"?"صفحه قفل":"صفحه اصلی و قفل";
+   Alert.alert("انجام شد", "والپیپر با موفقیت روی "+targetLabel+" تنظیم شد.");
+  }catch(error){
+   Alert.alert("خطا در تنظیم والپیپر","تنظیم تصویر انجام نشد. دوباره تلاش کن.");
+  }finally{
+   setSetting(false);
+  }
+ };
+
  return <SafeAreaView style={{flex:1,backgroundColor:C.bg}}>
  <ScrollView contentContainerStyle={{padding:18,paddingBottom:40}}>
  <View style={{padding:18,borderRadius:24,backgroundColor:C.panel,marginBottom:18,borderWidth:1,borderColor:"#55317A"}}>
@@ -60,10 +88,26 @@ export default function Home(){
  </View>
  <TextInput value={query} onChangeText={setQuery} placeholder="جست‌وجو در والپیپرها..." placeholderTextColor={C.muted} style={{backgroundColor:C.panel,color:C.text,borderRadius:16,padding:14,textAlign:"right",borderWidth:1,borderColor:"#35254A",marginBottom:14}}/>
  <View style={{flexDirection:"row-reverse",gap:9,marginBottom:18}}>{([{id:"all",label:"همه تصاویر"},{id:"fav",label:"علاقه‌مندی‌ها"}] as const).map(x=><Pressable key={x.id} onPress={()=>setTab(x.id)} style={{backgroundColor:tab===x.id?C.purple:C.panel2,paddingVertical:10,paddingHorizontal:17,borderRadius:22}}><Text style={{color:C.text,fontWeight:"700"}}>{x.label}</Text></Pressable>)}</View>
- <View style={{flexDirection:"row-reverse",flexWrap:"wrap",justifyContent:"space-between",gap:GAP}}>{shown.map(item=><Pressable key={item.id} onPress={()=>setSelected(item)} style={{width:TILE,marginBottom:6}}><Image source={item.source} contentFit="cover" transition={180} style={{width:"100%",height:TILE*1.35,borderRadius:16,backgroundColor:C.panel2}}/><View style={{flexDirection:"row-reverse",justifyContent:"space-between",alignItems:"center",paddingTop:8}}><Text style={{color:C.text,fontSize:12,fontWeight:"700"}}>{item.title}</Text><Pressable onPress={()=>toggle(item.id)} hitSlop={10}><Text style={{color:favs.includes(item.id)?C.pink:C.muted,fontSize:20}}>{favs.includes(item.id)?"♥":"♡"}</Text></Pressable></View></Pressable>)}</View>
+ <View style={{flexDirection:"row-reverse",flexWrap:"wrap",justifyContent:"space-between",gap:GAP}}>{shown.map(item=><Pressable key={item.id} onPress={()=>{setSelected(item);setShowTargets(false);}} style={{width:TILE,marginBottom:6}}><Image source={item.source} contentFit="cover" transition={180} style={{width:"100%",height:TILE*1.35,borderRadius:16,backgroundColor:C.panel2}}/><View style={{flexDirection:"row-reverse",justifyContent:"space-between",alignItems:"center",paddingTop:8}}><Text style={{color:C.text,fontSize:12,fontWeight:"700"}}>{item.title}</Text><Pressable onPress={()=>toggle(item.id)} hitSlop={10}><Text style={{color:favs.includes(item.id)?C.pink:C.muted,fontSize:20}}>{favs.includes(item.id)?"♥":"♡"}</Text></Pressable></View></Pressable>)}</View>
  {shown.length===0&&<Text style={{color:C.muted,textAlign:"center",padding:30}}>موردی پیدا نشد.</Text>}
  <Text style={{color:C.muted,textAlign:"center",fontSize:11,marginTop:20}}>همه تصاویر پس از نصب، بدون اینترنت در دسترس‌اند.</Text>
  </ScrollView>
- {selected&&<View style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:"#05030BEF",padding:18,justifyContent:"center"}}><Pressable onPress={()=>setSelected(null)} style={{alignSelf:"flex-end",padding:12}}><Text style={{color:C.text,fontSize:18}}>✕ بستن</Text></Pressable><Image source={selected.source} contentFit="contain" style={{width:"100%",height:"72%",borderRadius:18}}/><Text style={{color:C.text,textAlign:"center",fontSize:17,fontWeight:"800",margin:14}}>{selected.title}</Text><Pressable disabled={saving} onPress={save} style={{backgroundColor:C.purple,padding:16,borderRadius:16,alignItems:"center"}}>{saving?<ActivityIndicator color="white"/>:<Text style={{color:"white",fontWeight:"900",fontSize:16}}>ذخیره در گالری گوشی</Text>}</Pressable></View>}
+ {selected&&<View style={{position:"absolute",top:0,bottom:0,left:0,right:0,backgroundColor:"#05030BEF",padding:18,justifyContent:"center"}}>
+  <Pressable onPress={()=>{setSelected(null);setShowTargets(false);}} style={{alignSelf:"flex-end",padding:12}}><Text style={{color:C.text,fontSize:18}}>✕ بستن</Text></Pressable>
+  <Image source={selected.source} contentFit="contain" style={{width:"100%",height:"68%",borderRadius:18}}/>
+  <Text style={{color:C.text,textAlign:"center",fontSize:17,fontWeight:"800",margin:14}}>{selected.title}</Text>
+  <Pressable disabled={setting} onPress={()=>setShowTargets(v=>!v)} style={{backgroundColor:C.purple,padding:16,borderRadius:16,alignItems:"center"}}>
+   {setting?<ActivityIndicator color="white"/>:<Text style={{color:"white",fontWeight:"900",fontSize:16}}>تنظیم به‌عنوان والپیپر</Text>}
+  </Pressable>
+  {showTargets&&<View style={{backgroundColor:C.panel,borderRadius:16,padding:12,marginTop:12,borderWidth:1,borderColor:"#55317A"}}>
+   <Text style={{color:C.text,textAlign:"center",fontWeight:"800",marginBottom:10}}>تصویر کجا تنظیم شود؟</Text>
+   <View style={{flexDirection:"row-reverse",gap:8}}>
+    <Pressable disabled={setting} onPress={()=>setAsWallpaper("home")} style={{flex:1,backgroundColor:C.panel2,paddingVertical:12,borderRadius:12,alignItems:"center"}}><Text style={{color:C.text,fontWeight:"700",fontSize:12}}>صفحه اصلی</Text></Pressable>
+    <Pressable disabled={setting} onPress={()=>setAsWallpaper("lock")} style={{flex:1,backgroundColor:C.panel2,paddingVertical:12,borderRadius:12,alignItems:"center"}}><Text style={{color:C.text,fontWeight:"700",fontSize:12}}>صفحه قفل</Text></Pressable>
+    <Pressable disabled={setting} onPress={()=>setAsWallpaper("both")} style={{flex:1,backgroundColor:C.panel2,paddingVertical:12,borderRadius:12,alignItems:"center"}}><Text style={{color:C.text,fontWeight:"700",fontSize:12}}>هر دو</Text></Pressable>
+   </View>
+   <Pressable onPress={()=>setShowTargets(false)} style={{alignSelf:"center",paddingTop:10}}><Text style={{color:C.muted}}>انصراف</Text></Pressable>
+  </View>}
+ </View>}
  </SafeAreaView>
 }
