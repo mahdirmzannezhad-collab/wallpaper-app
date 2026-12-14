@@ -16,7 +16,7 @@ const wallpapers = [
   {id:7,title:"والپیپر 07",source:require("../assets/wallpapers-optimized/20640430-7c3e-41dc-bb70-bf5a1efd46d2.webp"),thumbnail:require("../assets/wallpapers-thumbnails/20640430-7c3e-41dc-bb70-bf5a1efd46d2.webp")},
   {id:8,title:"والپیپر 08",source:require("../assets/wallpapers-optimized/231f3415-3430-4af8-88a3-a8f79fe1f74f.webp"),thumbnail:require("../assets/wallpapers-thumbnails/231f3415-3430-4af8-88a3-a8f79fe1f74f.webp")},
   {id:9,title:"والپیپر 09",source:require("../assets/wallpapers-optimized/237413ee-0690-4094-94ba-d616cfa66981.webp"),thumbnail:require("../assets/wallpapers-thumbnails/237413ee-0690-4094-94ba-d616cfa66981.webp")},
-  {id:10,title:"والپیپر 10",source:require("../assets/wallpapers-optimized/wallpaper-10.webp"),thumbnail:require("../assets/wallpapers-thumbnails/wallpaper-10.webp")},
+  {id:10,title:"والپیپر 10",source:require("../assets/wallpapers-optimized/30f0662e-2a3f-4ef4-a19d-9e583bd34034.webp"),thumbnail:require("../assets/wallpapers-thumbnails/30f0662e-2a3f-4ef4-a19d-9e583bd34034.webp")},
   {id:11,title:"والپیپر 11",source:require("../assets/wallpapers-optimized/3967549f-3244-49d7-b062-0766a64e75b5.webp"),thumbnail:require("../assets/wallpapers-thumbnails/3967549f-3244-49d7-b062-0766a64e75b5.webp")},
   {id:12,title:"والپیپر 12",source:require("../assets/wallpapers-optimized/52f3a2b2-0409-4f3c-9096-83188aeba864.webp"),thumbnail:require("../assets/wallpapers-thumbnails/52f3a2b2-0409-4f3c-9096-83188aeba864.webp")},
   {id:13,title:"والپیپر 13",source:require("../assets/wallpapers-optimized/69f50016-0410-4e1f-b3cf-729095ac3915.webp"),thumbnail:require("../assets/wallpapers-thumbnails/69f50016-0410-4e1f-b3cf-729095ac3915.webp")},
