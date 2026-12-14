@@ -2,21 +2,27 @@
   "expo": {
     "name": "والپیپر های 4K نیما تکیدو",
     "slug": "nima-tekido-wallpapers",
-    "version": "1.1.2",
+    "version": "1.1.3",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
-    "icon": "./assets/app-icon.jpg",
+    "icon": "./assets/app-icon.png",
     "android": {
       "package": "com.nimatekido.wallpapers",
-      "versionCode": 4,
-      "permissions": ["android.permission.SET_WALLPAPER"],
+      "versionCode": 5,
+      "permissions": [
+        "android.permission.SET_WALLPAPER"
+      ],
       "adaptiveIcon": {
-        "foregroundImage": "./assets/app-icon.jpg",
+        "foregroundImage": "./assets/app-icon.png",
         "backgroundColor": "#050512"
       }
     },
-    "plugins": ["expo-router"],
-    "experiments": {"typedRoutes": false}
+    "plugins": [
+      "expo-router"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }
