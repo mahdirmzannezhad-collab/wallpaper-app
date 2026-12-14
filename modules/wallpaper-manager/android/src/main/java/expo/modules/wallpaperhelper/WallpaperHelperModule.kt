@@ -5,6 +5,9 @@ import android.net.Uri
 import android.os.Build
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.io.File
+import java.io.FileInputStream
+import java.io.InputStream
 
 class WallpaperHelperModule : Module() {
   override fun definition() = ModuleDefinition {
@@ -13,7 +16,6 @@ class WallpaperHelperModule : Module() {
     AsyncFunction("setWallpaper") { imageUri: String, target: String ->
       val context = appContext.reactContext?.applicationContext
         ?: throw IllegalStateException("برنامه در دسترس نیست.")
-      val uri = Uri.parse(imageUri)
       val manager = WallpaperManager.getInstance(context)
 
       if (!manager.isWallpaperSupported) {
@@ -23,8 +25,28 @@ class WallpaperHelperModule : Module() {
         throw SecurityException("سیستم اجازهٔ تغییر والپیپر را نمی‌دهد.")
       }
 
-      fun openImage() = context.contentResolver.openInputStream(uri)
-        ?: throw IllegalArgumentException("فایل تصویر باز نشد: $uri")
+      fun openImage(): InputStream {
+        val uri = Uri.parse(imageUri)
+        if (uri.scheme == "content" || uri.scheme == "file") {
+          return context.contentResolver.openInputStream(uri)
+            ?: throw IllegalArgumentException("فایل تصویر باز نشد: $imageUri")
+        }
+
+        // Expo may pass the generated Android drawable resource name for a bundled image
+        // (for example: assets_wallpapers_<asset-id>) instead of a file/content URI.
+        val resourceName = imageUri.substringAfterLast('/').substringBefore('?')
+          .replace(Regex("[^A-Za-z0-9_]"), "_")
+        val drawableId = context.resources.getIdentifier(resourceName, "drawable", context.packageName)
+        if (drawableId != 0) return context.resources.openRawResource(drawableId)
+
+        val mipmapId = context.resources.getIdentifier(resourceName, "mipmap", context.packageName)
+        if (mipmapId != 0) return context.resources.openRawResource(mipmapId)
+
+        val file = File(imageUri)
+        if (file.isFile) return FileInputStream(file)
+
+        throw IllegalArgumentException("تصویر بسته‌بندی‌شده در برنامه پیدا نشد: $imageUri")
+      }
 
       fun apply(which: Int) {
         openImage().use { stream ->
