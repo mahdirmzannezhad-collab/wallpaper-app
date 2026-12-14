@@ -27,18 +27,24 @@ jobs:
               if name == "30f0662e-2a3f-4ef4-a19d-9e583bd34034.png":
                   pathlib.Path('assets/wallpapers', 'wallpaper-10.png').write_bytes(data)
           PY
-      - name: Normalize launcher icon PNG
+      - name: Rebuild launcher icon from clean source image
         run: |
           python3 -m pip install --quiet Pillow
           python3 - <<'PY'
-          from PIL import Image
+          from PIL import Image, ImageFile
           from pathlib import Path
-          p = Path("assets/app-icon.png")
-          with Image.open(p) as im:
-              im.load()
-              im.convert("RGBA").save(p.with_name("app-icon-normalized.png"), format="PNG", optimize=True)
-          p.with_name("app-icon-normalized.png").replace(p)
-          print("Launcher icon normalized:", Image.open(p).size)
+          source = Path("assets/app-icon.jpg")
+          target = Path("assets/app-icon.png")
+          with Image.open(source) as im:
+              im.verify()
+          with Image.open(source) as im:
+              im = im.convert("RGBA")
+              im.save(target, format="PNG", optimize=True)
+          with Image.open(target) as check:
+              check.verify()
+          with Image.open(target) as check:
+              print("Valid launcher icon PNG:", check.size, check.mode)
+              assert check.width >= 512 and check.height >= 512
           PY
       - run: npm install --no-audit --no-fund
       - name: Generate Android project
