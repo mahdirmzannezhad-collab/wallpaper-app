@@ -53,7 +53,7 @@ jobs:
           thumb_dir = Path("assets/wallpapers-thumbnails")
           full_dir.mkdir(parents=True, exist_ok=True)
           thumb_dir.mkdir(parents=True, exist_ok=True)
-          files = sorted(p for p in source_dir.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"})
+          files = sorted(p for p in source_dir.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"} and p.name != "wallpaper-10.png")
           assert len(files) == 35, f"Expected 35 source wallpapers, found {len(files)}"
           for path in files:
               with Image.open(path) as original:
