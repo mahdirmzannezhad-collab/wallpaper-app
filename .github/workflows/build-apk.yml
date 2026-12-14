@@ -115,9 +115,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot
           script: |
-            APK="android/app/build/outputs/apk/release/app-release.apk"
             adb logcat -c
-            adb install -r "$APK"
+            adb install -r android/app/build/outputs/apk/release/app-release.apk
             adb shell am start -W -n com.nimatekido.wallpapers/.MainActivity
             for i in $(seq 1 30); do
               if adb shell pidof com.nimatekido.wallpapers >/dev/null 2>&1; then break; fi
