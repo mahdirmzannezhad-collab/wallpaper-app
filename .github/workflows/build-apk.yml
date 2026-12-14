@@ -22,12 +22,14 @@ jobs:
           base = 'https://raw.githubusercontent.com/mahdirmzannezhad-collab/wallpaper-app/main/'
           for name in names:
               req = urllib.request.Request(base + urllib.parse.quote(name), headers={'User-Agent':'wallpaper-app-build'})
-              with urllib.request.urlopen(req, timeout=90) as r: data = r.read()
+              with urllib.request.urlopen(req, timeout=90) as r:
+                  data = r.read()
               pathlib.Path('assets/wallpapers', name).write_bytes(data)
               if name == "30f0662e-2a3f-4ef4-a19d-9e583bd34034.png":
                   pathlib.Path('assets/wallpapers', 'wallpaper-10.png').write_bytes(data)
+          print(f"Downloaded {len(names)} offline wallpapers.")
           PY
-      - name: Build 512px launcher PNG from original portrait
+      - name: Build original portrait icon and optimize wallpapers
         run: |
           python3 -m pip install --quiet Pillow
           python3 - <<'PY'
@@ -43,14 +45,46 @@ jobs:
           with Image.open(target) as check:
               check.verify()
           with Image.open(target) as check:
-              print("Valid launcher icon PNG:", check.size, check.mode)
-              assert check.size == (512, 512)
+              assert check.size == (512, 512) and check.mode == "RGBA"
+              print("Valid 512px launcher icon:", check.size, check.mode)
+
+          source_dir = Path("assets/wallpapers")
+          full_dir = Path("assets/wallpapers-optimized")
+          thumb_dir = Path("assets/wallpapers-thumbnails")
+          full_dir.mkdir(parents=True, exist_ok=True)
+          thumb_dir.mkdir(parents=True, exist_ok=True)
+          files = sorted(p for p in source_dir.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"})
+          assert len(files) == 35, f"Expected 35 source wallpapers, found {len(files)}"
+          for path in files:
+              with Image.open(path) as original:
+                  original.load()
+                  has_alpha = "A" in original.getbands() and original.getchannel("A").getextrema()[0] < 255
+                  mode = "RGBA" if has_alpha else "RGB"
+                  image = original.convert(mode)
+                  profile = original.info.get("icc_profile")
+                  stem = path.stem
+                  image.save(full_dir / f"{stem}.webp", "WEBP", quality=94, method=6, exact=True, icc_profile=profile)
+                  thumb = image.copy()
+                  thumb.thumbnail((560, 840), Image.Resampling.LANCZOS)
+                  thumb.save(thumb_dir / f"{stem}.webp", "WEBP", quality=84, method=6, exact=True, icc_profile=profile)
+                  print(f"{path.name}: {original.width}x{original.height} -> full WebP + {thumb.width}x{thumb.height} thumbnail")
+          assert len(list(full_dir.glob("*.webp"))) == 35
+          assert len(list(thumb_dir.glob("*.webp"))) == 35
+          print("Verified 35 original-resolution WebP wallpapers and 35 lightweight thumbnails.")
           PY
-      - run: npm install --no-audit --no-fund
-      - name: Generate Android project
-        run: CI=1 npx expo prebuild --platform android
-      - name: Verify bundled wallpaper 10
-        run: test -s assets/wallpapers/wallpaper-10.png
+      - name: Install npm dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate Expo dependency compatibility
+        run: npx expo install --check
+      - name: TypeScript validation
+        run: npx tsc --noEmit
+      - name: Generate clean Android project
+        run: CI=1 npx expo prebuild --clean --platform android
+      - name: Verify all bundled wallpaper assets
+        run: |
+          test -s assets/wallpapers/wallpaper-10.png
+          test "$(find assets/wallpapers-optimized -maxdepth 1 -name '*.webp' | wc -l)" -eq 35
+          test "$(find assets/wallpapers-thumbnails -maxdepth 1 -name '*.webp' | wc -l)" -eq 35
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
@@ -61,9 +95,50 @@ jobs:
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
+      - name: Verify APK package and signature
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          BUILD_TOOLS="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          test -s "$APK"
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.nimatekido.wallpapers'"
+          mkdir -p build-smoke-test
+          sha256sum "$APK" | tee build-smoke-test/apk-sha256.txt
+      - name: Install and launch APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot
+          script: |
+            APK="android/app/build/outputs/apk/release/app-release.apk"
+            adb logcat -c
+            adb install -r "$APK"
+            adb shell am start -W -n com.nimatekido.wallpapers/.MainActivity
+            for i in $(seq 1 30); do
+              if adb shell pidof com.nimatekido.wallpapers >/dev/null 2>&1; then break; fi
+              sleep 1
+            done
+            if ! adb shell pidof com.nimatekido.wallpapers >/dev/null 2>&1; then
+              echo "App process did not stay alive after launch."
+              adb logcat -d -t 8000
+              exit 1
+            fi
+            adb logcat -d -t 8000 > /tmp/nima-wallpaper-logcat.txt
+            if grep -E "FATAL EXCEPTION|SoLoaderDSONotFoundError|Unable to load script" /tmp/nima-wallpaper-logcat.txt; then
+              cat /tmp/nima-wallpaper-logcat.txt
+              exit 1
+            fi
+            adb shell screencap -p /sdcard/nima-tekido-smoke.png
+            adb pull /sdcard/nima-tekido-smoke.png build-smoke-test/emulator-screen.png
+            echo "APK installed and app stayed running on Android API 35."
       - uses: actions/upload-artifact@v4
         with:
           name: nima-tekido-wallpapers-apk
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            build-smoke-test/
           if-no-files-found: error
           retention-days: 30
