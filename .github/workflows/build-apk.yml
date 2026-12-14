@@ -104,6 +104,14 @@ jobs:
           "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.nimatekido.wallpapers'"
           mkdir -p build-smoke-test
           sha256sum "$APK" | tee build-smoke-test/apk-sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nima-tekido-wallpapers-apk
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            build-smoke-test/apk-sha256.txt
+          if-no-files-found: error
+          retention-days: 30
       - name: Install and launch APK on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -135,11 +143,3 @@ jobs:
             adb shell screencap -p /sdcard/nima-tekido-smoke.png
             adb pull /sdcard/nima-tekido-smoke.png build-smoke-test/emulator-screen.png
             echo "APK installed and app stayed running on Android API 35."
-      - uses: actions/upload-artifact@v4
-        with:
-          name: nima-tekido-wallpapers-apk
-          path: |
-            android/app/build/outputs/apk/release/app-release.apk
-            build-smoke-test/
-          if-no-files-found: error
-          retention-days: 30
