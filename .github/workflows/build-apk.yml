@@ -17,19 +17,28 @@ jobs:
         run: |
           mkdir -p assets/wallpapers
           python3 - <<'PY'
-          import json, urllib.request, urllib.parse, pathlib
+          import urllib.request, urllib.parse, pathlib
           names = ["002704fc-3615-4e2d-b665-86b638ee99dc.png","025a85fd-5ea1-48e1-a67d-a85a8a8cc3f0.png","0c269323-3c20-46f0-b973-1b4d1d2d6918.png","1.jpg","1acb98fa-ea4f-4573-8c64-b12db7a7010e.png","1efc7184-8057-4dfc-be6f-5874fe132a17.png","20640430-7c3e-41dc-bb70-bf5a1efd46d2.png","231f3415-3430-4af8-88a3-a8f79fe1f74f.png","237413ee-0690-4094-94ba-d616cfa66981.png","30f0662e-2a3f-4ef4-a19d-9e583bd34034.png","3967549f-3244-49d7-b062-0766a64e75b5.png","52f3a2b2-0409-4f3c-9096-83188aeba864.png","69f50016-0410-4e1f-b3cf-729095ac3915.png","9465c059-469b-4012-aa8a-b773a3d98be4.png","IMG_20261008_114905_343.jpg","b0272d3b-a543-4675-8cb9-8d0f950ed5e3.png","ba16a28f-c7d5-4be9-b237-12aee58de0d5.png","c16baf83-34a7-424c-b3f7-f597889797a5.png","c4e7d5b7-85d5-43e3-80c0-1b01505103b8.png","cf5da3c3-ab08-4236-a5ce-ee6933aa5009.png","e296bf25-8745-470f-bcb6-9908cd03dfa7.png","e29c52e4-e7b8-42ef-8263-eda6f372df78.png","edited-image (1).jpg","edited-image (2).jpg","edited-image.jpg","f8ae1988-e9e3-4cf3-990e-dc3a77f61988.png","fb03508c-b0e1-4ffd-91dd-2cca763109d4.png","file_0000000018dc81f98132935530ddc946.png","grok_image_1791451855091.jpg","grok_image_1791451904988.jpg","grok_image_1791451957528.jpg","image (1).jpg","image (2).jpg","image (3).jpg","image.jpg"]
           base = 'https://raw.githubusercontent.com/mahdirmzannezhad-collab/wallpaper-app/main/'
           for name in names:
-              url = base + urllib.parse.quote(name)
-              req = urllib.request.Request(url, headers={'User-Agent':'wallpaper-app-build'})
-              with urllib.request.urlopen(req, timeout=90) as r:
-                  data = r.read()
+              req = urllib.request.Request(base + urllib.parse.quote(name), headers={'User-Agent':'wallpaper-app-build'})
+              with urllib.request.urlopen(req, timeout=90) as r: data = r.read()
               pathlib.Path('assets/wallpapers', name).write_bytes(data)
-              print('Downloaded', name, len(data))
               if name == "30f0662e-2a3f-4ef4-a19d-9e583bd34034.png":
                   pathlib.Path('assets/wallpapers', 'wallpaper-10.png').write_bytes(data)
-                  print('Created stable alias wallpaper-10.png', len(data))
+          PY
+      - name: Normalize launcher icon PNG
+        run: |
+          python3 -m pip install --quiet Pillow
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          p = Path("assets/app-icon.png")
+          with Image.open(p) as im:
+              im.load()
+              im.convert("RGBA").save(p.with_name("app-icon-normalized.png"), format="PNG", optimize=True)
+          p.with_name("app-icon-normalized.png").replace(p)
+          print("Launcher icon normalized:", Image.open(p).size)
           PY
       - run: npm install --no-audit --no-fund
       - name: Generate Android project
