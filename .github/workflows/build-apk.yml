@@ -126,43 +126,5 @@ jobs:
           heap-size: 512M
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
-          script: |
-            set -eu
-            echo "Waiting for Android framework and Package Manager..."
-            READY=0
-            for i in $(seq 1 120); do
-              STATE="$(adb get-state 2>/dev/null || true)"
-              PACKAGE_SERVICE="$(adb shell service check package 2>/dev/null | tr -d '\\r' || true)"
-              if [ "$STATE" = "device" ] && echo "$PACKAGE_SERVICE" | grep -q "found" && adb shell pm list packages >/dev/null 2>&1; then
-                READY=1
-                break
-              fi
-              sleep 2
-            done
-            if [ "$READY" -ne 1 ]; then
-              echo "Android Package Manager never became ready."
-              adb devices -l || true
-              adb shell service list || true
-              adb logcat -d -t 3000 || true
-              exit 1
-            fi
-            adb logcat -c
-            adb install -r android/app/build/outputs/apk/release/app-release.apk
-            adb shell am start -W -n com.nimatekido.wallpapers/.MainActivity
-            for i in $(seq 1 30); do
-              if adb shell pidof com.nimatekido.wallpapers >/dev/null 2>&1; then break; fi
-              sleep 1
-            done
-            if ! adb shell pidof com.nimatekido.wallpapers >/dev/null 2>&1; then
-              echo "App process did not stay alive after launch."
-              adb logcat -d -t 8000
-              exit 1
-            fi
-            adb logcat -d -t 8000 > /tmp/nima-wallpaper-logcat.txt
-            if grep -E "FATAL EXCEPTION|SoLoaderDSONotFoundError|Unable to load script" /tmp/nima-wallpaper-logcat.txt; then
-              cat /tmp/nima-wallpaper-logcat.txt
-              exit 1
-            fi
-            adb shell screencap -p /sdcard/nima-tekido-smoke.png
-            adb pull /sdcard/nima-tekido-smoke.png build-smoke-test/emulator-screen.png
-            echo "APK installed and app stayed running on Android API 35."
+          script: >-
+            set -eu; echo "Waiting for Android Package Manager..."; adb wait-for-device; i=0; while [ "$i" -lt 120 ] && ! adb shell pm list packages >/dev/null 2>&1; do i=$((i+1)); sleep 2; done; adb shell pm list packages >/dev/null; adb logcat -c; adb install -r android/app/build/outputs/apk/release/app-release.apk; adb shell am start -W -n com.nimatekido.wallpapers/.MainActivity; sleep 10; if ! adb shell pidof com.nimatekido.wallpapers >/dev/null 2>&1; then echo "App process did not stay alive after launch."; adb logcat -d -t 8000; exit 1; fi; adb logcat -d -t 8000 > /tmp/nima-wallpaper-logcat.txt; if grep -E "FATAL EXCEPTION|SoLoaderDSONotFoundError|Unable to load script" /tmp/nima-wallpaper-logcat.txt; then cat /tmp/nima-wallpaper-logcat.txt; exit 1; fi; adb shell screencap -p /sdcard/nima-tekido-smoke.png; adb pull /sdcard/nima-tekido-smoke.png build-smoke-test/emulator-screen.png; echo "APK installed and app stayed running on Android emulator."
