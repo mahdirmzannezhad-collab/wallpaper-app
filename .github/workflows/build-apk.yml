@@ -97,7 +97,7 @@ jobs:
           text = path.read_text()
           if "signingConfigs.release" in text:
               raise SystemExit("Release signing appears to be configured already; refusing to patch twice.")
-          android_match = re.search(r'android\\s*\\{', text)
+          android_match = re.search(r'android\s*\{', text)
           if not android_match:
               raise SystemExit("Could not find android { block in generated build.gradle")
           signing = """    signingConfigs {
@@ -111,18 +111,18 @@ jobs:
 
           """
           insert_at = android_match.end()
-          text = text[:insert_at] + "\\n" + signing + text[insert_at:]
+          text = text[:insert_at] + "\n" + signing + text[insert_at:]
           build_types = text.find("buildTypes")
           release = text.find("release {", build_types)
           if build_types < 0 or release < 0:
               raise SystemExit("Could not find release build type in generated build.gradle")
           debug_signing = text.find("signingConfig signingConfigs.debug", release)
-          next_block = text.find("\\n            }", release)
+          next_block = text.find("\n            }", release)
           if debug_signing >= 0 and (next_block < 0 or debug_signing < next_block):
               text = text[:debug_signing] + "signingConfig signingConfigs.release" + text[debug_signing + len("signingConfig signingConfigs.debug"):]
           else:
               brace = text.find("{", release) + 1
-              text = text[:brace] + "\\n                signingConfig signingConfigs.release" + text[brace:]
+              text = text[:brace] + "\n                signingConfig signingConfigs.release" + text[brace:]
           path.write_text(text)
           print("Configured Android release build to use the private keystore.")
           PY
