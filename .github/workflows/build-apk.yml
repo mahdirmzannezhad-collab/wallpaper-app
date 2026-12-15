@@ -117,8 +117,7 @@ jobs:
           if build_types < 0 or release < 0:
               raise SystemExit("Could not find release build type in generated build.gradle")
           debug_signing = text.find("signingConfig signingConfigs.debug", release)
-          next_block = text.find("\n            }", release)
-          if debug_signing >= 0 and (next_block < 0 or debug_signing < next_block):
+          if debug_signing >= 0:
               text = text[:debug_signing] + "signingConfig signingConfigs.release" + text[debug_signing + len("signingConfig signingConfigs.debug"):]
           else:
               brace = text.find("{", release) + 1
