@@ -80,6 +80,52 @@ jobs:
         run: npx tsc --noEmit
       - name: Generate clean Android project
         run: CI=1 npx expo prebuild --clean --platform android
+      - name: Restore private release signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          mkdir -p android/app
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          test -s android/app/release-key.jks
+      - name: Configure release signing
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("android/app/build.gradle")
+          text = path.read_text()
+          if "signingConfigs.release" in text:
+              raise SystemExit("Release signing appears to be configured already; refusing to patch twice.")
+          android_match = re.search(r'android\\s*\\{', text)
+          if not android_match:
+              raise SystemExit("Could not find android { block in generated build.gradle")
+          signing = """    signingConfigs {
+                  release {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_FILE"))
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
+              }
+
+          """
+          insert_at = android_match.end()
+          text = text[:insert_at] + "\\n" + signing + text[insert_at:]
+          build_types = text.find("buildTypes")
+          release = text.find("release {", build_types)
+          if build_types < 0 or release < 0:
+              raise SystemExit("Could not find release build type in generated build.gradle")
+          debug_signing = text.find("signingConfig signingConfigs.debug", release)
+          next_block = text.find("\\n            }", release)
+          if debug_signing >= 0 and (next_block < 0 or debug_signing < next_block):
+              text = text[:debug_signing] + "signingConfig signingConfigs.release" + text[debug_signing + len("signingConfig signingConfigs.debug"):]
+          else:
+              brace = text.find("{", release) + 1
+              text = text[:brace] + "\\n                signingConfig signingConfigs.release" + text[brace:]
+          path.write_text(text)
+          print("Configured Android release build to use the private keystore.")
+          PY
       - name: Verify all bundled wallpaper assets
         run: |
           test -s assets/wallpapers/wallpaper-10.png
@@ -91,7 +137,15 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Build release APK
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ github.workspace }}/android/app/release-key.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
@@ -100,7 +154,12 @@ jobs:
           APK="android/app/build/outputs/apk/release/app-release.apk"
           BUILD_TOOLS="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
           test -s "$APK"
-          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK"
+          SIGNATURE_INFO="$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" 2>&1)"
+          printf '%s\\n' "$SIGNATURE_INFO"
+          if printf '%s' "$SIGNATURE_INFO" | grep -qi "CN=Android Debug"; then
+            echo "APK is still signed with the Android debug certificate."
+            exit 1
+          fi
           "$BUILD_TOOLS/aapt" dump badging "$APK" | grep -F "package: name='com.nimatekido.wallpapers'"
           mkdir -p build-smoke-test
           sha256sum "$APK" | tee build-smoke-test/apk-sha256.txt
