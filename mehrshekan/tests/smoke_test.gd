@@ -81,7 +81,18 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: quest objective did not update after meeting Mahdokht.")
 		quit(1)
 		return
+	var vardan = game.get("vardan_npc")
+	if vardan == null:
+		push_error("Smoke test failed: Vardan's world character is missing.")
+		quit(1)
+		return
+	game.set("memory_count", 3)
+	game.call("_update_story_interaction")
+	if not vardan.visible:
+		push_error("Smoke test failed: Vardan did not appear after the story requirements were met.")
+		quit(1)
+		return
 
-	print("MEHRSHEKAN_SMOKE_TEST_OK: title, phone, choice branch, Mahdokht encounter and quest progression.")
+	print("MEHRSHEKAN_SMOKE_TEST_OK: phone choice, Mahdokht encounter, quest journal and Vardan apparition.")
 	game.queue_free()
 	quit(0)

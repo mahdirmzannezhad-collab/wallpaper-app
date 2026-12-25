@@ -20,6 +20,8 @@ var cinematic: MehrshekanCinematicDialogue
 var main_menu: MehrshekanMainMenu
 var started: bool = false
 var mahdokht_npc: Node2D
+var vardan_npc: Node2D
+var vardan_revealed: bool = false
 var interaction_button: Button
 var objective_label: Label
 var journal_panel: PanelContainer
@@ -116,6 +118,9 @@ func _process(delta: float) -> void:
 				player.velocity.x = 0.0
 				_show_message("مُهر نام هنوز تاریک است؛ سه پژواک خاطره دیگر لازم داری.")
 			elif not vardan_confronted:
+				if is_instance_valid(vardan_npc):
+					vardan_npc.call("set_talking", true)
+					vardan_npc.call("set_expression", "worried")
 				vardan_confronted = true
 				_save_story_state()
 				_play_cinematic(ChapterOneDialogue.get_vardan_lines())
@@ -233,6 +238,15 @@ func _build_story_npc() -> void:
 	mahdokht_npc.scale = Vector2(0.36, 0.36)
 	mahdokht_npc.z_index = 2
 	add_child(mahdokht_npc)
+	vardan_npc = CharacterArt.new()
+	vardan_npc.call("set_character", CharacterArt.Character.VARDAN)
+	vardan_npc.call("set_motion", "idle")
+	vardan_npc.call("set_expression", "worried")
+	vardan_npc.position = Vector2(3540, 665)
+	vardan_npc.scale = Vector2(0.40, 0.40)
+	vardan_npc.z_index = 2
+	vardan_npc.visible = false
+	add_child(vardan_npc)
 
 func _add_enemy(pos: Vector2, enemy_phase: int, patrol_min: float, patrol_max: float) -> void:
 	var enemy := EnemySceneScript.new() as MehrshekanEnemy
@@ -258,12 +272,30 @@ func _update_story_interaction() -> void:
 		if interaction_button:
 			interaction_button.visible = false
 		return
+	_update_vardan_presence()
 	var close_enough := player.global_position.distance_to(mahdokht_npc.global_position) <= 150.0
 	var can_talk := close_enough and not has_met_mahdokht
 	if interaction_button:
 		interaction_button.visible = can_talk
 	if can_talk and Input.is_action_just_pressed("interact"):
 		_on_interact_pressed()
+
+func _update_vardan_presence() -> void:
+	if not is_instance_valid(vardan_npc):
+		return
+	var should_show := has_met_mahdokht and memory_count >= REQUIRED_SHARDS and not finale_started
+	if should_show and not vardan_revealed:
+		vardan_revealed = true
+		vardan_npc.visible = true
+		vardan_npc.modulate = Color(1, 1, 1, 0)
+		var reveal_tween := create_tween()
+		reveal_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		reveal_tween.tween_property(vardan_npc, "modulate:a", 0.98 if phase == 1 else 0.28, 0.75)
+	elif not should_show:
+		vardan_npc.visible = false
+		vardan_revealed = false
+	if should_show and vardan_revealed:
+		vardan_npc.modulate = Color(1, 1, 1, 0.98 if phase == 1 else 0.28)
 
 func _on_interact_pressed() -> void:
 	if has_met_mahdokht or not is_instance_valid(mahdokht_npc) or not player:
@@ -561,6 +593,9 @@ func _on_cinematic_finished() -> void:
 	if is_instance_valid(mahdokht_npc):
 		mahdokht_npc.call("set_talking", false)
 		mahdokht_npc.call("set_motion", "idle")
+	if is_instance_valid(vardan_npc):
+		vardan_npc.call("set_talking", false)
+		vardan_npc.call("set_motion", "idle")
 	if dialogue_panel:
 		dialogue_panel.visible = false
 	paused = false
@@ -601,6 +636,9 @@ func _show_intro() -> void:
 func _toggle_pause() -> void:
 	if finished or (cinematic and is_instance_valid(cinematic) and cinematic.visible):
 		return
+	if journal_panel and journal_panel.visible:
+		_toggle_journal()
+		return
 	paused = not paused
 	if player:
 		player.set_physics_process(not paused)
@@ -624,7 +662,6 @@ func _show_result(won: bool) -> void:
 		controls_root.visible = false
 	var best := maxi(saved_best, memory_count)
 	save.set_value("progress", "best_memory_count", best)
-	save.set_value("progress", "chapter_one_cleared", won)
 	save.set_value("story", "intro_choice", selected_response)
 	save.set_value("story", "mahdocht_met", has_met_mahdokht)
 	save.set_value("story", "vardan_confronted", vardan_confronted)
@@ -647,7 +684,7 @@ func _show_result(won: bool) -> void:
 	title.add_theme_font_size_override("font_size", 29)
 	box.add_child(title)
 	var body := Label.new()
-	body.text = "آترین نخستین مُهر را پیدا کرد؛ اما نام رستا هنوز در سکوت مانده است.\n\nبه‌زودی: جنگل وارونه" if won else "سلامتی‌ات تمام شد. پژواک‌ها باقی می‌مانند؛ مسیر را دوباره امتحان کن."
+	body.text = "آترین نام رستا را در دفتر مُهرشده پیدا کرد؛ اما جای او در آینه‌سرا هنوز ناشناخته است.\n\nفصل دوم: جنگل وارونه" if won else "سلامتی‌ات تمام شد. پژواک‌ها باقی می‌مانند؛ مسیر را دوباره امتحان کن."
 	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.add_theme_font_size_override("font_size", 19)
@@ -664,7 +701,8 @@ func _load_save() -> void:
 		selected_response = str(save.get_value("story", "intro_choice", "seek_rasta"))
 		has_met_mahdokht = bool(save.get_value("story", "mahdocht_met", false))
 		vardan_confronted = bool(save.get_value("story", "vardan_confronted", false))
-		finale_started = bool(save.get_value("story", "finale_started", false))
+		var chapter_cleared := bool(save.get_value("progress", "chapter_one_cleared", false))
+		finale_started = chapter_cleared
 
 func _draw() -> void:
 	var ground_color := Color(0.10,0.13,0.15) if phase == 0 else Color(0.13,0.085,0.18)
