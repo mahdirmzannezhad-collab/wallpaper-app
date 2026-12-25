@@ -147,6 +147,25 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 
-	print("MEHRSHEKAN_SMOKE_TEST_OK: fixed backdrop, phone choice, Mahdokht, journal, ordered seal puzzle and Vardan apparition.")
+	var enemy_list: Array = game.get("enemies")
+	if enemy_list.is_empty():
+		push_error("Smoke test failed: spectral enemies are missing.")
+		quit(1)
+		return
+	var fade_enemy = enemy_list[0]
+	fade_enemy.call("absorb_pulse", 9)
+	if not bool(fade_enemy.get("dying")) or bool(fade_enemy.get("active")):
+		push_error("Smoke test failed: defeated enemy did not enter its dissolve animation.")
+		quit(1)
+		return
+	var shard_script: Script = load("res://scripts/collectible.gd")
+	var visual_shard = shard_script.new()
+	game.add_child(visual_shard)
+	visual_shard.call("_on_body_entered", player)
+	if not bool(visual_shard.get("collecting")):
+		push_error("Smoke test failed: memory shard did not start its collection animation.")
+		quit(1)
+		return
+	print("MEHRSHEKAN_SMOKE_TEST_OK: fixed backdrop, story, ordered seal puzzle, character FX, enemy dissolve and shard collection.")
 	game.queue_free()
 	quit(0)

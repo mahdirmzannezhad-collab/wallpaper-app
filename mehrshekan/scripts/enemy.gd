@@ -13,6 +13,8 @@ var speed: float = 80.0
 var target: Node2D
 var active: bool = true
 var hit_flash: float = 0.0
+var dying: bool = false
+var death_timer: float = 0.0
 var _clock: float = 0.0
 
 func _ready() -> void:
@@ -28,6 +30,18 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
+	if dying:
+		death_timer = minf(0.48, death_timer + delta)
+		var progress := death_timer / 0.48
+		velocity.x = move_toward(velocity.x, 0.0, 520.0 * delta)
+		velocity.y = -118.0 + progress * 65.0
+		move_and_slide()
+		modulate.a = 1.0 - progress
+		rotation = sin(_clock * 18.0) * progress * 0.16
+		queue_redraw()
+		if death_timer >= 0.48:
+			queue_free()
+		return
 	if not active:
 		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
 		move_and_slide()
@@ -57,11 +71,17 @@ func set_phase_active(value: bool) -> void:
 	set_deferred("collision_layer", 2 if value else 0)
 
 func absorb_pulse(strength: int = 1) -> void:
+	if not active or dying:
+		return
 	stability -= strength
 	hit_flash = 0.18
+	velocity.x = -float(direction) * 82.0
 	if stability <= 0:
+		dying = true
+		active = false
+		set_deferred("collision_layer", 0)
+		set_deferred("collision_mask", 0)
 		defeated.emit(100)
-		queue_free()
 	queue_redraw()
 
 func _draw() -> void:
@@ -70,12 +90,15 @@ func _draw() -> void:
 	if hit_flash > 0.0:
 		base = Color("#f8dfb2")
 		accent = Color.WHITE
-	var bob := sin(_clock * 5.2) * 2.8
+	var death_progress := clampf(death_timer / 0.48, 0.0, 1.0) if dying else 0.0
+	var bob := sin(_clock * 5.2) * 2.8 - death_progress * 18.0
 	var sway := sin(_clock * 3.4) * 0.08
-	draw_set_transform(Vector2(0.0, bob), sway, Vector2.ONE)
+	var body_scale := 1.0 + death_progress * 0.36
+	draw_set_transform(Vector2(0.0, bob), sway, Vector2(body_scale, body_scale))
 	for ring in range(4, 0, -1):
-		var radius := 18.0 + float(ring) * 6.0 + sin(_clock * 2.4 + float(ring)) * 1.4
-		draw_arc(Vector2(0, -25), radius, 0.2, TAU - 0.2, 36, Color(accent.r, accent.g, accent.b, 0.035), 5.0 + float(ring), true)
+		var radius := 18.0 + float(ring) * 6.0 + sin(_clock * 2.4 + float(ring)) * 1.4 + death_progress * 24.0
+		var ring_alpha := 0.035 + death_progress * 0.12
+		draw_arc(Vector2(0, -25), radius, 0.2, TAU - 0.2, 36, Color(accent.r, accent.g, accent.b, ring_alpha), 5.0 + float(ring), true)
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(-21,-12), Vector2(-25,-33), Vector2(-17,-52), Vector2(-5,-57),
 		Vector2(14,-51), Vector2(24,-31), Vector2(18,-8), Vector2(7,2),
@@ -104,4 +127,9 @@ func _draw() -> void:
 	draw_arc(Vector2(0,-17), 14.0, PI, TAU, 24, Color(accent.r,accent.g,accent.b,0.62), 2.0, true)
 	for i in range(stability):
 		draw_circle(Vector2(-7.0 + float(i) * 14.0, -66), 2.2, accent)
+	if dying:
+		for spark in range(9):
+			var angle := TAU * float(spark) / 9.0 + _clock * 2.2
+			var ray := Vector2(cos(angle), sin(angle)) * (23.0 + death_progress * 45.0)
+			draw_circle(Vector2(0, -27) + ray, 2.0 * (1.0 - death_progress * 0.4), Color(accent.r, accent.g, accent.b, 0.82 * (1.0 - death_progress * 0.35)))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
