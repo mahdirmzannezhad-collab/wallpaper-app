@@ -199,6 +199,19 @@ func _draw_torso() -> void:
 	draw_line(Vector2(20, -95), Vector2(29, -95), p.metal.darkened(0.1), 2.0)
 	for i in range(3):
 		draw_circle(Vector2(-5.0 + float(i) * 5.0, -113.0 - float(i) * 7.0), 1.8, p.metal)
+	# Tailored seam work and tiny woven diamonds give every costume readable texture.
+	for side in [-1.0, 1.0]:
+		draw_line(Vector2(side * 31.0, -158.0), Vector2(side * 23.0, -103.0), p.metal.darkened(0.12), 2.0, true)
+		for row in range(4):
+			var y := -142.0 + float(row) * 12.0
+			draw_colored_polygon(PackedVector2Array([
+				Vector2(side * 25.0, y - 3.0), Vector2(side * 29.0, y),
+				Vector2(side * 25.0, y + 3.0), Vector2(side * 21.0, y)
+			]), p.lining.darkened(0.16))
+	# Pendant glow is emitted as several soft rings, not a flat decal.
+	for ring in range(3, 0, -1):
+		var glow_radius := 7.0 + float(ring) * 3.0 + sin(_clock * 2.0) * 0.8
+		draw_circle(Vector2(0, -76), glow_radius, Color(p.accent.r, p.accent.g, p.accent.b, 0.035))
 
 func _draw_arms() -> void:
 	var p := _palette()
@@ -215,6 +228,10 @@ func _draw_arms() -> void:
 	draw_circle(left_hand, 7.0, p.skin)
 	draw_circle(right_hand, 7.0, p.skin)
 	draw_circle(right_hand, 4.0, p.accent)
+	draw_line(left_hand + Vector2(-4, -2), left_hand + Vector2(4, -2), p.skin.lightened(0.24), 1.5, true)
+	draw_line(right_hand + Vector2(-4, -2), right_hand + Vector2(4, -2), p.skin.lightened(0.24), 1.5, true)
+	draw_line(Vector2(-48, -121), Vector2(-37, -121), p.metal, 3.0, true)
+	draw_line(Vector2(37, -121), Vector2(48, -121), p.metal, 3.0, true)
 
 func _draw_neck_and_head() -> void:
 	var p := _palette()
@@ -306,6 +323,21 @@ func _draw_hair_and_accessories() -> void:
 			draw_arc(Vector2(0, -243), 39.0, PI + 0.1, TAU - 0.1, 18, p.metal, 3.0, true)
 			draw_circle(Vector2(42, -178), 5.0, p.metal)
 			draw_line(Vector2(42, -173), Vector2(49, -155), p.metal, 2.0, true)
+	# Fine strands and metal inlays keep the silhouette alive while the head turns.
+	if character_id == Character.AATRIN:
+		draw_line(Vector2(-31, -251), Vector2(-18, -268), p.hair.lightened(0.22), 2.0, true)
+		draw_line(Vector2(15, -267), Vector2(32, -249), p.hair.lightened(0.18), 2.0, true)
+		draw_line(Vector2(31, -231), Vector2(38, -207), p.hair.lightened(0.14), 1.6, true)
+	elif character_id == Character.RASTA:
+		draw_line(Vector2(-43, -222), Vector2(-37, -177), p.hair.lightened(0.22), 2.0, true)
+		draw_line(Vector2(39, -220), Vector2(47, -173), p.hair.lightened(0.2), 2.0, true)
+		draw_circle(Vector2(53, -105), 2.2, p.accent)
+	elif character_id == Character.MAHDOKHT:
+		draw_line(Vector2(-26, -262), Vector2(-8, -281), p.hair.lightened(0.32), 3.0, true)
+		draw_line(Vector2(6, -285), Vector2(26, -267), p.hair.lightened(0.26), 2.0, true)
+	else:
+		draw_line(Vector2(-23, -187), Vector2(-10, -169), p.lining.lightened(0.18), 2.0, true)
+		draw_line(Vector2(22, -188), Vector2(10, -168), p.lining.lightened(0.18), 2.0, true)
 
 func _draw_expression() -> void:
 	var p := _palette()
@@ -323,6 +355,11 @@ func _draw_expression() -> void:
 			draw_circle(Vector2(eye_x + 1.0, eye_y - 1.0), 1.0, Color("#fff1d6"))
 		else:
 			draw_line(Vector2(eye_x - 4.0, eye_y), Vector2(eye_x + 4.0, eye_y), p.hair, 2.0)
+	# Subtle facial planes: nose bridge, cheek warmth, lower eyelid and catchlights.
+	draw_line(Vector2(2.0, -222.0), Vector2(4.0, -210.0), p.skin.darkened(0.16), 1.5, true)
+	draw_circle(Vector2(-23.0, -207.0), 5.0, Color(0.92, 0.45, 0.40, 0.12))
+	draw_circle(Vector2(24.0, -207.0), 5.0, Color(0.92, 0.45, 0.40, 0.12))
+	draw_arc(Vector2(0, -226), 29.0, 0.15, PI - 0.15, 18, p.skin.lightened(0.10), 1.0, true)
 	var mouth_center := Vector2(2.0, -202.0)
 	if speaking:
 		var open_amount := 2.0 + absf(sin(_clock * 17.0)) * 6.0
