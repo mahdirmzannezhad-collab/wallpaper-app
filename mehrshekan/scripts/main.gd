@@ -37,7 +37,9 @@ var enemies: Array[MehrshekanEnemy] = []
 var shards: Array[MehrshekanMemoryShard] = []
 var seal_pylons: Array = []
 var pylon_count: int = 0
-var background_sprites: Array[Sprite2D] = []
+var background_layer: CanvasLayer
+var background_texture_rect: TextureRect
+var phase_flash_rect: ColorRect
 var phase: int = 0
 var phase_energy: float = 100.0
 var memory_count: int = 0
@@ -100,7 +102,6 @@ func _process(delta: float) -> void:
 	if not started or paused or finished:
 		return
 	elapsed += delta
-	_update_background_parallax()
 	if phase == 0:
 		phase_energy = minf(100.0, phase_energy + SHIFT_REGEN * delta)
 	if player:
@@ -146,36 +147,32 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_pause()
 
 func _build_background() -> void:
-	for index in range(3):
-		var background := Sprite2D.new()
-		background.texture = AZARKUH_BACKGROUND
-		background.position = Vector2(640.0 + 1280.0 * float(index), 575.0)
-		background.scale = Vector2(1.0, 0.78)
-		background.flip_h = index % 2 == 1
-		background.z_index = -10
-		add_child(background)
-		background_sprites.append(background)
+	# Scene art lives in screen space, isolated from the world camera.
+	background_layer = CanvasLayer.new()
+	background_layer.layer = -20
+	add_child(background_layer)
+	background_texture_rect = TextureRect.new()
+	background_texture_rect.texture = AZARKUH_BACKGROUND
+	background_texture_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background_texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background_texture_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	background_texture_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	background_layer.add_child(background_texture_rect)
+	var background_shade := ColorRect.new()
+	background_shade.color = Color(0.012, 0.022, 0.041, 0.24)
+	background_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	background_layer.add_child(background_shade)
 	var atmosphere := WorldAtmosphere.new()
 	atmosphere.z_index = -7
 	atmosphere.set_phase(phase)
 	add_child(atmosphere)
 	_update_background_tint()
 
-
-func _update_background_parallax() -> void:
-	if not player:
-		return
-	var drift := player.global_position.x * 0.78
-	for index in range(background_sprites.size()):
-		var background := background_sprites[index]
-		if is_instance_valid(background):
-			background.position.x = 640.0 + 1280.0 * float(index) + drift
-
 func _update_background_tint() -> void:
-	var tint := Color(0.60, 0.53, 0.78, 1.0) if phase == 1 else Color(1.0, 1.0, 1.0, 1.0)
-	for background in background_sprites:
-		if is_instance_valid(background):
-			background.modulate = tint
+	if not is_instance_valid(background_texture_rect):
+		return
+	background_texture_rect.modulate = Color(0.78, 0.75, 0.94, 1.0) if phase == 1 else Color(1.0, 0.96, 0.87, 1.0)
 
 func _build_level() -> void:
 	_add_platform(0, 720, 780, 110, -1, Color(0.18,0.22,0.25))
@@ -401,6 +398,15 @@ func _update_phase_objects() -> void:
 			atmosphere_node.call("set_phase", phase)
 	_update_background_tint()
 
+func _play_phase_transition() -> void:
+	if not is_instance_valid(phase_flash_rect):
+		return
+	phase_flash_rect.color = Color("#b58af4") if phase == 1 else Color("#72dcd5")
+	phase_flash_rect.modulate.a = 0.0
+	var tween := create_tween()
+	tween.tween_property(phase_flash_rect, "modulate:a", 0.30, 0.07)
+	tween.tween_property(phase_flash_rect, "modulate:a", 0.0, 0.34)
+
 func _on_world_shift() -> void:
 	if paused or finished:
 		return
@@ -410,6 +416,7 @@ func _on_world_shift() -> void:
 	phase_energy -= SHIFT_COST
 	phase = 1 - phase
 	_update_phase_objects()
+	_play_phase_transition()
 	_show_message("جهان «%s»" % ("سایه" if phase == 1 else "روشن"))
 
 func _on_player_pulse(origin: Vector2, facing: int, pulse_phase: int) -> void:
@@ -471,6 +478,16 @@ func _on_player_hurt() -> void:
 	_update_hud()
 
 func _build_hud() -> void:
+	var phase_fx_layer := CanvasLayer.new()
+	phase_fx_layer.layer = 4
+	add_child(phase_fx_layer)
+	phase_flash_rect = ColorRect.new()
+	phase_flash_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	phase_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	phase_flash_rect.color = Color("#72dcd5")
+	phase_flash_rect.modulate.a = 0.0
+	phase_fx_layer.add_child(phase_flash_rect)
+
 	var layer := CanvasLayer.new()
 	layer.layer = 5
 	add_child(layer)
@@ -774,6 +791,16 @@ func _draw() -> void:
 		draw_arc(Vector2(x + 13, 630), 10.0, PI, TAU, 20, Color("#d6a66b",0.7), 2.0)
 		var lamp := Color("#73d9d2") if phase == 0 else Color("#bb8cff")
 		draw_circle(Vector2(x + 13, 580), 4.0, Color(lamp.r,lamp.g,lamp.b,0.65))
+		for groove in range(3):
+			draw_line(Vector2(x + 5.0 + float(groove) * 8.0, 565), Vector2(x + 5.0 + float(groove) * 8.0, 650), Color(stone_light.r, stone_light.g, stone_light.b, 0.22), 1.4, true)
+		draw_rect(Rect2(x - 5, 650, 36, 7), stone_light.darkened(0.2))
+	for arch_x in [760.0, 1510.0, 2290.0, 3000.0]:
+		var arch_glow := Color("#78dcd5") if phase == 0 else Color("#b98bf4")
+		draw_arc(Vector2(arch_x, 666), 54.0, PI, TAU, 34, Color(arch_glow.r, arch_glow.g, arch_glow.b, 0.24), 3.0, true)
+		draw_arc(Vector2(arch_x, 666), 48.0, PI, TAU, 34, Color("#d6b27e", 0.36), 2.0, true)
+		for rune in range(5):
+			var rune_x := arch_x - 32.0 + float(rune) * 16.0
+			draw_line(Vector2(rune_x, 661), Vector2(rune_x + 4.0, 650), Color("#d8b781", 0.32), 1.4, true)
 	if not has_met_mahdokht:
 		draw_arc(Vector2(1450, 655), 48.0, 0.0, TAU, 42, Color("#d8b77c",0.35), 2.0, true)
 	for i in range(48):

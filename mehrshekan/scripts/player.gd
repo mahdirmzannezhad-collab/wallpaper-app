@@ -21,6 +21,10 @@ var max_health: int = 5
 var invulnerable: bool = false
 var visual: Node2D
 var companion: Node2D
+var camera: Camera2D
+var landing_timer: float = 0.0
+var camera_trauma: float = 0.0
+var camera_clock: float = 0.0
 
 func _ready() -> void:
 	collision_layer = 1
@@ -37,22 +41,22 @@ func _ready() -> void:
 	visual = CharacterArt.new()
 	visual.set_script(CharacterArt)
 	visual.call("set_character", CharacterArt.Character.AATRIN)
-	visual.scale = Vector2(0.34, 0.34)
+	visual.scale = Vector2(0.39, 0.39)
 	visual.position = Vector2(0, 1)
 	add_child(visual)
 
 	# Tarme is a live animated companion, not a decorative image.
 	companion = CharacterArt.new()
 	companion.call("set_character", CharacterArt.Character.TARME)
-	companion.scale = Vector2(0.34, 0.34)
+	companion.scale = Vector2(0.38, 0.38)
 	companion.position = Vector2(-facing * 45.0, -76.0)
 	companion.z_index = 3
 	add_child(companion)
 
-	var camera := Camera2D.new()
+	camera = Camera2D.new()
 	camera.position = Vector2(0, -90)
 	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = 6.0
+	camera.position_smoothing_speed = 8.5
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = 3900
@@ -60,7 +64,19 @@ func _ready() -> void:
 	add_child(camera)
 	_update_visual()
 
+func _process(delta: float) -> void:
+	camera_clock += delta
+	if camera_trauma > 0.0:
+		camera_trauma = maxf(0.0, camera_trauma - delta * 2.2)
+		if is_instance_valid(camera):
+			var strength := camera_trauma * 5.5
+			camera.offset = Vector2(sin(camera_clock * 47.0) * strength, cos(camera_clock * 59.0) * strength * 0.62)
+	elif is_instance_valid(camera):
+		camera.offset = Vector2.ZERO
+
 func _physics_process(delta: float) -> void:
+	if landing_timer > 0.0:
+		landing_timer = maxf(0.0, landing_timer - delta)
 	if pulse_timer > 0.0:
 		pulse_timer -= delta
 	if pulse_visual_timer > 0.0:
@@ -71,6 +87,7 @@ func _physics_process(delta: float) -> void:
 		if hurt_timer <= 0.0:
 			invulnerable = false
 
+	var was_on_floor := is_on_floor()
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
 	elif velocity.y > 0.0:
@@ -89,6 +106,9 @@ func _physics_process(delta: float) -> void:
 		shift_requested.emit()
 
 	move_and_slide()
+	if not was_on_floor and is_on_floor() and velocity.y >= 0.0:
+		landing_timer = 0.20
+		camera_trauma = maxf(camera_trauma, 0.12)
 	_update_visual()
 
 func _update_visual() -> void:
@@ -101,6 +121,8 @@ func _update_visual() -> void:
 		companion.position = Vector2(-facing * 47.0, -78.0 + sin(Time.get_ticks_msec() / 310.0) * 3.4)
 	if invulnerable:
 		visual.call("set_motion", "hurt")
+	elif landing_timer > 0.0:
+		visual.call("set_motion", "land")
 	elif is_pulsing:
 		visual.call("set_motion", "cast")
 	elif not is_on_floor():
@@ -115,6 +137,7 @@ func _emit_pulse() -> void:
 		return
 	pulse_timer = 0.42
 	pulse_visual_timer = 0.34
+	camera_trauma = maxf(camera_trauma, 0.10)
 	is_pulsing = true
 	if visual:
 		visual.call("set_motion", "cast")
@@ -134,6 +157,7 @@ func take_damage(amount: int = 1) -> void:
 		return
 	health = maxi(0, health - amount)
 	invulnerable = true
+	camera_trauma = 0.72
 	hurt_timer = 1.0
 	velocity.y = -250.0
 	velocity.x = -facing * 180.0
