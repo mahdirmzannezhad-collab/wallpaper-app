@@ -3,6 +3,8 @@ extends Node2D
 const PlayerSceneScript = preload("res://scripts/player.gd")
 const EnemySceneScript = preload("res://scripts/enemy.gd")
 const ShardSceneScript = preload("res://scripts/collectible.gd")
+const CinematicScript = preload("res://scripts/cinematic_dialogue.gd")
+const ChapterOneDialogue = preload("res://scripts/dialogue/chapter_one_intro.gd")
 const AZARKUH_BACKGROUND: Texture2D = preload("res://assets/backgrounds/azarkuh_ruins_panorama.svg")
 
 const LEVEL_END := 3680.0
@@ -11,6 +13,7 @@ const SHIFT_COST := 24.0
 const SHIFT_REGEN := 16.0
 
 var player: MehrshekanPlayer
+var cinematic: MehrshekanCinematicDialogue
 var enemies: Array[MehrshekanEnemy] = []
 var shards: Array[MehrshekanMemoryShard] = []
 var background_sprites: Array[Sprite2D] = []
@@ -213,16 +216,8 @@ func _on_enemy_defeated(points: int) -> void:
 func _on_shard_collected() -> void:
 	memory_count += 1
 	phase_energy = minf(100.0, phase_energy + 18.0)
-	var echoes: Array[String] = [
-		"پژواک رستا: نامم را از سنگ پاک کردند؛ اما صدا هنوز راه خودش را پیدا می‌کند.",
-		"پژواک ناشناس: مُهرها فقط از چیزی محافظت نمی‌کنند... چیزی را پشت آینه نگه می‌دارند.",
-		"پژواک رستا: چراغ خاموش را به خاطر بسپار؛ شاید روزی راه دیگری باشد.",
-		"پژواک دور: در جنگل، هر صدایی که نامت را گفت پاسخ نده.",
-		"پژواک دور: نگهبانان، تمام حقیقت را نگفته‌اند."
-	]
-	var echo_index := mini(memory_count - 1, echoes.size() - 1)
-	_show_message(echoes[echo_index])
 	_update_hud()
+	_play_cinematic(ChapterOneDialogue.get_memory_echo(memory_count))
 
 func _check_enemy_contact() -> void:
 	for enemy in enemies:
@@ -307,6 +302,7 @@ func _build_hud() -> void:
 	dialogue_button.custom_minimum_size = Vector2(0, 52)
 	dialogue_button.pressed.connect(_close_dialogue)
 	dialogue_box.add_child(dialogue_button)
+	dialogue_panel.visible = false
 
 func _add_hold_button(parent: HBoxContainer, caption: String, action: String, width: float) -> void:
 	var button := Button.new()
@@ -342,27 +338,46 @@ func _show_message(text: String) -> void:
 		message_label.modulate.a = 1.0
 
 func _close_dialogue() -> void:
+	_on_cinematic_finished()
+
+func _on_cinematic_finished() -> void:
+	if cinematic and is_instance_valid(cinematic):
+		cinematic.queue_free()
+	cinematic = null
 	if dialogue_panel:
 		dialogue_panel.visible = false
 	paused = false
 	if player:
 		player.set_physics_process(true)
+		player.set_process(true)
 	for enemy in enemies:
 		if is_instance_valid(enemy):
 			enemy.set_physics_process(true)
+	if controls_root:
+		controls_root.visible = true
 
-func _show_intro() -> void:
+func _play_cinematic(lines: Array) -> void:
 	paused = true
 	if player:
 		player.set_physics_process(false)
+		player.set_process(false)
 	for enemy in enemies:
 		if is_instance_valid(enemy):
 			enemy.set_physics_process(false)
-	if dialogue_panel:
-		dialogue_panel.visible = true
+	if controls_root:
+		controls_root.visible = false
+	if cinematic and is_instance_valid(cinematic):
+		cinematic.queue_free()
+	cinematic = CinematicScript.new() as MehrshekanCinematicDialogue
+	add_child(cinematic)
+	cinematic.sequence_finished.connect(_on_cinematic_finished, CONNECT_ONE_SHOT)
+	cinematic.start_sequence(lines)
+
+func _show_intro() -> void:
+	_play_cinematic(ChapterOneDialogue.get_intro_lines())
 
 func _toggle_pause() -> void:
-	if finished or (dialogue_panel and dialogue_panel.visible):
+	if finished or (cinematic and is_instance_valid(cinematic) and cinematic.visible):
 		return
 	paused = not paused
 	if player:
