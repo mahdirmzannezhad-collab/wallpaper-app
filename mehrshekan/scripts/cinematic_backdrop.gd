@@ -160,10 +160,11 @@ func _draw_particles() -> void:
 		draw_circle(Vector2(base_x, base_y), radius, tint)
 
 func _draw_ornaments() -> void:
-	for center in [Vector2(70, 90), Vector2(1210, 90)]:
+	for center_value in [Vector2(70, 90), Vector2(1210, 90)]:
+		var center: Vector2 = center_value
 		draw_arc(center, 26, 0, TAU, 32, Color(0.72, 0.56, 0.36, 0.35), 2.0, true)
 		draw_arc(center, 17, 0, TAU, 32, Color(0.37, 0.76, 0.75, 0.28), 1.5, true)
 		for i in range(8):
 			var angle := TAU * float(i) / 8.0
-			var point := center + Vector2(cos(angle), sin(angle)) * 23.0
+			var point: Vector2 = center + Vector2(cos(angle), sin(angle)) * 23.0
 			draw_circle(point, 2.0, Color(0.84, 0.66, 0.43, 0.52))
