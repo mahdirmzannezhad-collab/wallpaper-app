@@ -31,6 +31,7 @@ var vardan_confronted: bool = false
 var finale_started: bool = false
 var finish_after_cinematic: bool = false
 var selected_response: String = "seek_rasta"
+var mahdokht_clue: String = "ask_hidden_list"
 var enemies: Array[MehrshekanEnemy] = []
 var shards: Array[MehrshekanMemoryShard] = []
 var background_sprites: Array[Sprite2D] = []
@@ -123,12 +124,12 @@ func _process(delta: float) -> void:
 					vardan_npc.call("set_expression", "worried")
 				vardan_confronted = true
 				_save_story_state()
-				_play_cinematic(ChapterOneDialogue.get_vardan_lines())
+				_play_cinematic(ChapterOneDialogue.get_vardan_lines(mahdokht_clue))
 			elif not finale_started:
 				finale_started = true
 				finish_after_cinematic = true
 				_save_story_state()
-				_play_cinematic(ChapterOneDialogue.get_seal_reveal_lines(selected_response))
+				_play_cinematic(ChapterOneDialogue.get_seal_reveal_lines(selected_response, mahdokht_clue))
 		_update_hud()
 		_check_enemy_contact()
 	queue_redraw()
@@ -311,11 +312,14 @@ func _on_story_choice_selected(choice_id: String) -> void:
 		return
 	if choice_id == "seek_rasta" or choice_id == "inspect_tarme":
 		selected_response = choice_id
+	elif choice_id == "ask_hidden_list" or choice_id == "ask_guardians":
+		mahdokht_clue = choice_id
 	_save_story_state()
 	_update_objective()
 
 func _save_story_state() -> void:
 	save.set_value("story", "intro_choice", selected_response)
+	save.set_value("story", "mahdocht_clue", mahdokht_clue)
 	save.set_value("story", "mahdocht_met", has_met_mahdokht)
 	save.set_value("story", "vardan_confronted", vardan_confronted)
 	save.set_value("story", "finale_started", finale_started)
@@ -341,7 +345,8 @@ func _toggle_journal() -> void:
 	journal_panel.visible = not journal_panel.visible
 	paused = journal_panel.visible
 	if journal_text:
-		journal_text.text = "دفتر آترین\n\n" + objective_label.text + "\n\nسرنخ‌ها:\n• رستا شش سال پیش ناپدید شد؛ اما ترمه هنوز بخشی از صدای او را نگه داشته است.\n• ماه‌دخت فهرستی از نام‌های حذف‌شده را پنهان کرده است.\n• جهان سایه مسیرها و نوشته‌هایی را آشکار می‌کند که در جهان روشن دیده نمی‌شوند.\n• سه پژواک خاطره، مُهر دفتر نام را روشن می‌کنند.\n\nپاسخ آغازین: " + ("جست‌وجوی رستا" if selected_response == "seek_rasta" else "بررسی حافظه ترمه") + "\nپژواک‌های پیدا شده: %d / %d" % [memory_count, REQUIRED_SHARDS]
+		var clue_summary := "ماه‌دخت نشانی دفتر زیر برج شرقی را داد." if mahdokht_clue == "ask_hidden_list" else "ماه‌دخت نشان حلقه شکسته با هفت خط را شرح داد."
+		journal_text.text = "دفتر آترین\n\n" + objective_label.text + "\n\nسرنخ‌ها:\n• رستا شش سال پیش ناپدید شد؛ اما ترمه هنوز بخشی از صدای او را نگه داشته است.\n• ماه‌دخت فهرستی از نام‌های حذف‌شده را پنهان کرده است.\n• " + clue_summary + "\n• جهان سایه مسیرها و نوشته‌هایی را آشکار می‌کند که در جهان روشن دیده نمی‌شوند.\n• سه پژواک خاطره، مُهر دفتر نام را روشن می‌کنند.\n\nپاسخ آغازین: " + ("جست‌وجوی رستا" if selected_response == "seek_rasta" else "بررسی حافظه ترمه") + "\nپژواک‌های پیدا شده: %d / %d" % [memory_count, REQUIRED_SHARDS]
 	if player:
 		player.set_physics_process(not paused)
 	for enemy in enemies:
@@ -401,7 +406,7 @@ func _on_shard_collected() -> void:
 	memory_count += 1
 	phase_energy = minf(100.0, phase_energy + 18.0)
 	_update_hud()
-	_play_cinematic(ChapterOneDialogue.get_memory_echo(memory_count, selected_response))
+	_play_cinematic(ChapterOneDialogue.get_memory_echo(memory_count, selected_response, mahdokht_clue))
 	_update_objective()
 
 func _check_enemy_contact() -> void:
@@ -695,6 +700,7 @@ func _load_save() -> void:
 	if save.load("user://mehrshekan_save.cfg") == OK:
 		saved_best = int(save.get_value("progress", "best_memory_count", 0))
 		selected_response = str(save.get_value("story", "intro_choice", "seek_rasta"))
+		mahdokht_clue = str(save.get_value("story", "mahdocht_clue", "ask_hidden_list"))
 		has_met_mahdokht = bool(save.get_value("story", "mahdocht_met", false))
 		vardan_confronted = bool(save.get_value("story", "vardan_confronted", false))
 		var chapter_cleared := bool(save.get_value("progress", "chapter_one_cleared", false))

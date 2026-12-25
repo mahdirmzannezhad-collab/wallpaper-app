@@ -40,7 +40,7 @@ static func get_mahdokht_lines(choice_path: String) -> Array:
 		{"speaker":"aatrin","kind":"thought","expression":"determined","text":"ماه‌دخت چیزی را پنهان می‌کند؛ اما ترس در صدایش واقعی بود. باید دفتر را پیدا کنم و خودم حقیقت را بخوانم."}
 	]
 
-static func get_memory_echo(memory_index: int, choice_path: String = "seek_rasta") -> Array:
+static func get_memory_echo(memory_index: int, choice_path: String = "seek_rasta", clue_path: String = "ask_hidden_list") -> Array:
 	var lines := [
 		"این صدا از دل سنگ می‌آید... انگار کسی هنوز آن سوی مُهر بیدار است.",
 		"اگر مُهرها از ما محافظت می‌کنند، چرا صدای زندانی‌ها را می‌شنوم؟",
@@ -54,14 +54,20 @@ static func get_memory_echo(memory_index: int, choice_path: String = "seek_rasta
 		lines[1] = "در حافظه ترمه یک فایل قفل‌شده هست: «نگهبان هفتم». چرا رستا این نام را پاک نکرده؟"
 	elif choice_path == "seek_rasta" and memory_index == 2:
 		lines[1] = "اگر مُهرها از ما محافظت می‌کنند، چرا رستا از پشت آن‌ها کمک می‌خواهد؟"
+	if clue_path == "ask_guardians" and memory_index >= 3:
+		lines[2] = "حلقه شکسته با هفت خط... همان نشانی است که ماه‌دخت گفت. شاید وردان یکی از نگهبانان باشد."
 	var index := clampi(memory_index - 1, 0, lines.size() - 1)
 	return [
 		{"speaker":"aatrin","left_character":"aatrin","right_character":"tarme","kind":"thought","expression":"worried" if index < 3 else "determined","text":lines[index],"typing_speed":29.0}
 	]
 
-static func get_vardan_lines() -> Array:
+static func get_vardan_lines(clue_path: String = "ask_hidden_list") -> Array:
+	var clue_line := "پس دفتر زیر برج شرقی را پیدا کردی. هنوز نمی‌دانی هر نام به چه بهایی پشت این مُهر مانده است."
+	if clue_path == "ask_guardians":
+		clue_line = "حلقه شکسته را دیدی؟ پس ماه‌دخت نشان مرا هم به تو گفته است. سال‌هاست کسی جرئت نکرده آن را به یاد بیاورد."
 	return [
 		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"determined","text":"سه پژواک را جمع کردی و دروازه را تا اینجا آوردی. درست مثل او..."},
+		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"worried","text":clue_line},
 		{"speaker":"aatrin","left_character":"aatrin","right_character":"vardan","expression":"angry","text":"تو کی هستی؟ چرا نام رستا را می‌دانی؟"},
 		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"sad","text":"من نگهبان مُهرها بودم. سال‌ها باور داشتم قفل‌کردن خاطره‌ها یعنی محافظت از مردم. حالا فقط می‌دانم پشت این قفل‌ها کسانی مانده‌اند که هنوز صدایمان را می‌شنوند."},
 		{"speaker":"aatrin","left_character":"aatrin","right_character":"vardan","expression":"worried","text":"پس چرا در را باز نمی‌کنی؟"},
@@ -69,10 +75,12 @@ static func get_vardan_lines() -> Array:
 		{"speaker":"vardan","kind":"thought","expression":"sad","text":"اگر راه دیگری باشد... شاید هنوز دیر نشده باشد. اما اول باید ببینم نام چه کسی در این دفتر مانده است."}
 	]
 
-static func get_seal_reveal_lines(choice_path: String) -> Array:
+static func get_seal_reveal_lines(choice_path: String, clue_path: String = "ask_hidden_list") -> Array:
 	var approach := "اول نام رستا را پیدا کن. باقی پاسخ‌ها بعد از آن."
 	if choice_path == "inspect_tarme":
 		approach = "اولین فایل سالم ترمه به اینجا اشاره می‌کرد. حالا می‌فهمم چرا."
+	if clue_path == "ask_guardians":
+		approach = "حلقه شکسته با هفت خط... حالا می‌دانم نشان روی سنگ‌ها متعلق به نگهبان پیشین مُهرهاست."
 	return [
 		{"speaker":"aatrin","kind":"thought","expression":"determined","text":approach},
 		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"worried","text":"دفتر را لمس نکن. مُهر نام فقط یک فهرست نیست؛ هر اسمی که اینجا نوشته شده، به خاطره‌ای زنده در آن سوی جهان وصل است."},
