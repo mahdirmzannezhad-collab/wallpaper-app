@@ -77,6 +77,7 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 	game.call("_on_story_choice_selected", "ask_guardians")
+	game.call("_on_cinematic_finished")
 	if str(game.get("mahdokht_clue")) != "ask_guardians":
 		push_error("Smoke test failed: Mahdokht's second choice was not stored.")
 		quit(1)
