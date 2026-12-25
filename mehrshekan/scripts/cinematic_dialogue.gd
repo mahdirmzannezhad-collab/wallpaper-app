@@ -45,7 +45,7 @@ func _build_interface() -> void:
 	add_child(_root)
 
 	var backdrop := ColorRect.new()
-	backdrop.color = Color(0.018, 0.027, 0.052, 0.96)
+	backdrop.color = Color(0.018, 0.027, 0.052, 0.46)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(backdrop)
 
