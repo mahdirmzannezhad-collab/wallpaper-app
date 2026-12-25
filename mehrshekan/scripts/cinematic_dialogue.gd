@@ -36,9 +36,9 @@ func start_sequence(lines: Array) -> void:
 	_advance_to_next_line()
 
 func _build_interface() -> void:
-	var backdrop := CinematicBackdrop.new()
-	backdrop.z_index = -20
-	add_child(backdrop)
+	var cinematic_backdrop := CinematicBackdrop.new()
+	cinematic_backdrop.z_index = -20
+	add_child(cinematic_backdrop)
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
