@@ -5,6 +5,7 @@ const EnemySceneScript = preload("res://scripts/enemy.gd")
 const ShardSceneScript = preload("res://scripts/collectible.gd")
 const CinematicScript = preload("res://scripts/cinematic_dialogue.gd")
 const ChapterOneDialogue = preload("res://scripts/dialogue/chapter_one_intro.gd")
+const WorldAtmosphere = preload("res://scripts/world_atmosphere.gd")
 const AZARKUH_BACKGROUND: Texture2D = preload("res://assets/backgrounds/azarkuh_ruins_panorama.svg")
 
 const LEVEL_END := 3680.0
@@ -48,6 +49,7 @@ func _process(delta: float) -> void:
 	if paused or finished:
 		return
 	elapsed += delta
+	_update_background_parallax()
 	if phase == 0:
 		phase_energy = minf(100.0, phase_energy + SHIFT_REGEN * delta)
 	if player:
@@ -76,13 +78,27 @@ func _build_background() -> void:
 	for index in range(3):
 		var background := Sprite2D.new()
 		background.texture = AZARKUH_BACKGROUND
-		background.position = Vector2(824.0 + 1648.0 * float(index), 575.0)
+		background.position = Vector2(640.0 + 1280.0 * float(index), 575.0)
 		background.scale = Vector2(1.0, 0.78)
 		background.flip_h = index % 2 == 1
 		background.z_index = -10
 		add_child(background)
 		background_sprites.append(background)
+	var atmosphere := WorldAtmosphere.new()
+	atmosphere.z_index = -7
+	atmosphere.set_phase(phase)
+	add_child(atmosphere)
 	_update_background_tint()
+
+
+func _update_background_parallax() -> void:
+	if not player:
+		return
+	var drift := player.global_position.x * 0.22
+	for index in range(background_sprites.size()):
+		var background := background_sprites[index]
+		if is_instance_valid(background):
+			background.position.x = 640.0 + 1280.0 * float(index) + drift
 
 func _update_background_tint() -> void:
 	var tint := Color(0.60, 0.53, 0.78, 1.0) if phase == 1 else Color(1.0, 1.0, 1.0, 1.0)
@@ -187,6 +203,9 @@ func _update_phase_objects() -> void:
 			shard.set_deferred("monitoring", shard.phase == phase)
 	if player:
 		player.set_phase(phase)
+	for atmosphere_node in get_children():
+		if atmosphere_node.has_method("set_phase") and atmosphere_node is WorldAtmosphere:
+			atmosphere_node.set_phase(phase)
 	_update_background_tint()
 
 func _on_world_shift() -> void:
