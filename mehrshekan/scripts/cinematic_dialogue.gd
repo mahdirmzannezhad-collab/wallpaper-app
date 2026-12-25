@@ -4,6 +4,7 @@ class_name MehrshekanCinematicDialogue
 signal sequence_finished
 
 const CharacterArt = preload("res://scripts/character_art.gd")
+const CinematicBackdrop = preload("res://scripts/cinematic_backdrop.gd")
 
 var _root: Control
 var _left_art: MehrshekanCharacterArt
@@ -35,6 +36,9 @@ func start_sequence(lines: Array) -> void:
 	_advance_to_next_line()
 
 func _build_interface() -> void:
+	var backdrop := CinematicBackdrop.new()
+	backdrop.z_index = -20
+	add_child(backdrop)
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -264,6 +268,9 @@ func _animate_entry(kind: String, speaker_is_left: bool) -> void:
 	var active_art := _left_art if speaker_is_left else _right_art
 	var target_scale := Vector2(1.58, 1.58)
 	var start_scale := Vector2(1.38, 1.38)
+	if str(_current_line.get("right_character", "")) == "tarme" and not speaker_is_left:
+		target_scale = Vector2(2.35, 2.35)
+		active_art.position.y = 485.0
 	active_art.scale = start_scale
 	var tween := create_tween()
 	tween.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -277,7 +284,7 @@ func _character_id(key: String) -> int:
 	match key:
 		"rasta":
 			return CharacterArt.Character.RASTA
-		"mahdoخت", "mahdokht":
+		"mahdokht":
 			return CharacterArt.Character.MAHDOKHT
 		"vardan":
 			return CharacterArt.Character.VARDAN
