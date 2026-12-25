@@ -204,8 +204,8 @@ func _update_phase_objects() -> void:
 	if player:
 		player.set_phase(phase)
 	for atmosphere_node in get_children():
-		if atmosphere_node.has_method("set_phase") and atmosphere_node is WorldAtmosphere:
-			atmosphere_node.set_phase(phase)
+		if atmosphere_node.has_method("set_phase"):
+			atmosphere_node.call("set_phase", phase)
 	_update_background_tint()
 
 func _on_world_shift() -> void:
