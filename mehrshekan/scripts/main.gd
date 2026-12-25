@@ -127,7 +127,7 @@ func _build_background() -> void:
 func _update_background_parallax() -> void:
 	if not player:
 		return
-	var drift := player.global_position.x * 0.22
+	var drift := player.global_position.x * 0.78
 	for index in range(background_sprites.size()):
 		var background := background_sprites[index]
 		if is_instance_valid(background):
