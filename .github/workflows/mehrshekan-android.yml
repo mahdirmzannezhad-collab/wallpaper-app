@@ -91,10 +91,10 @@ jobs:
 
       - name: Export debug APK
         run: |
-          mkdir -p mehrshekan/build
-          godot --headless --path mehrshekan --export-debug "Android" mehrshekan/build/mehrshekan-debug.apk
-          test -s mehrshekan/build/mehrshekan-debug.apk
-          file mehrshekan/build/mehrshekan-debug.apk
+          mkdir -p "$GITHUB_WORKSPACE/mehrshekan/build"
+          godot --headless --path "$GITHUB_WORKSPACE/mehrshekan" --export-debug "Android" "$GITHUB_WORKSPACE/mehrshekan/build/mehrshekan-debug.apk"
+          test -s "$GITHUB_WORKSPACE/mehrshekan/build/mehrshekan-debug.apk"
+          file "$GITHUB_WORKSPACE/mehrshekan/build/mehrshekan-debug.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
