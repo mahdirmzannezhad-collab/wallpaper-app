@@ -379,7 +379,9 @@ func _present_line(line: Dictionary) -> void:
 	var speaker := str(line.get("speaker", "aatrin"))
 	var mood := str(line.get("expression", "neutral"))
 	var speaker_name := str(line.get("name", _display_name(speaker)))
-	var other := str(line.get("other_character", "rasta" if speaker == "aatrin" else "aatrin"))
+	var declared_left := str(line.get("left_character", "aatrin"))
+	var declared_right := str(line.get("right_character", "rasta"))
+	var other := declared_right if speaker == declared_left else declared_left
 
 	_left_art.call("set_character", _character_id(speaker))
 	_left_art.call("set_motion", "thought" if kind == "thought" else "talk")
