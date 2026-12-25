@@ -5,6 +5,7 @@ signal pulse_requested(origin: Vector2, facing: int, phase: int)
 signal shift_requested
 signal player_hurt
 
+const CharacterArt = preload("res://scripts/character_art.gd")
 const SPEED := 310.0
 const JUMP_VELOCITY := -690.0
 const GRAVITY := 1500.0
@@ -17,6 +18,7 @@ var is_pulsing: bool = false
 var health: int = 5
 var max_health: int = 5
 var invulnerable: bool = false
+var visual: Node2D
 
 func _ready() -> void:
 	collision_layer = 1
@@ -28,6 +30,15 @@ func _ready() -> void:
 	shape.shape = capsule
 	shape.position.y = -27.0
 	add_child(shape)
+
+	# The in-game hero and cinematic portrait share one code-drawn character rig.
+	visual = CharacterArt.new()
+	visual.set_script(CharacterArt)
+	visual.call("set_character", CharacterArt.Character.AATRIN)
+	visual.scale = Vector2(0.34, 0.34)
+	visual.position = Vector2(0, 1)
+	add_child(visual)
+
 	var camera := Camera2D.new()
 	camera.position = Vector2(0, -90)
 	camera.position_smoothing_enabled = true
@@ -37,6 +48,7 @@ func _ready() -> void:
 	camera.limit_right = 3900
 	camera.limit_bottom = 720
 	add_child(camera)
+	_update_visual()
 
 func _physics_process(delta: float) -> void:
 	if pulse_timer > 0.0:
@@ -48,9 +60,8 @@ func _physics_process(delta: float) -> void:
 
 	if not is_on_floor():
 		velocity.y += GRAVITY * delta
-	else:
-		if velocity.y > 0.0:
-			velocity.y = 0.0
+	elif velocity.y > 0.0:
+		velocity.y = 0.0
 
 	var axis := Input.get_axis("move_left", "move_right")
 	if axis != 0.0:
@@ -65,21 +76,41 @@ func _physics_process(delta: float) -> void:
 		shift_requested.emit()
 
 	move_and_slide()
-	queue_redraw()
+	_update_visual()
+
+func _update_visual() -> void:
+	if not visual:
+		return
+	visual.call("set_facing", facing)
+	visual.call("set_phase", world_phase)
+	if invulnerable:
+		visual.call("set_motion", "hurt")
+	elif is_pulsing:
+		visual.call("set_motion", "cast")
+	elif not is_on_floor():
+		visual.call("set_motion", "jump" if velocity.y < 0.0 else "fall")
+	elif absf(velocity.x) > 28.0:
+		visual.call("set_motion", "run")
+	else:
+		visual.call("set_motion", "idle")
 
 func _emit_pulse() -> void:
 	if pulse_timer > 0.0:
 		return
 	pulse_timer = 0.42
 	is_pulsing = true
+	if visual:
+		visual.call("set_motion", "cast")
 	pulse_requested.emit(global_position, facing, world_phase)
-	await get_tree().create_timer(0.18).timeout
+	await get_tree().create_timer(0.22).timeout
 	if is_instance_valid(self):
 		is_pulsing = false
+		_update_visual()
 
 func set_phase(value: int) -> void:
 	world_phase = value
-	queue_redraw()
+	if visual:
+		visual.call("set_phase", value)
 
 func take_damage(amount: int = 1) -> void:
 	if invulnerable:
@@ -90,25 +121,7 @@ func take_damage(amount: int = 1) -> void:
 	velocity.y = -250.0
 	velocity.x = -facing * 180.0
 	player_hurt.emit()
-	queue_redraw()
+	_update_visual()
 
 func heal(amount: int = 1) -> void:
 	health = mini(max_health, health + amount)
-	queue_redraw()
-
-func _draw() -> void:
-	var alpha := 0.45 if invulnerable and int(Time.get_ticks_msec() / 90) % 2 == 0 else 1.0
-	var cloak := Color(0.055, 0.14, 0.20, alpha) if world_phase == 0 else Color(0.16, 0.10, 0.28, alpha)
-	var gold := Color(0.86, 0.61, 0.25, alpha)
-	draw_colored_polygon(PackedVector2Array([Vector2(-15,-43),Vector2(12,-45),Vector2(20,-4),Vector2(2,2),Vector2(-19,-8)]), cloak)
-	draw_rect(Rect2(-11,-49,22,27), Color(0.72,0.48,0.29,alpha))
-	draw_circle(Vector2(0,-60), 13, Color(0.72,0.48,0.34,alpha))
-	draw_arc(Vector2(0,-61), 13, PI, TAU, 16, Color(0.075,0.055,0.06,alpha), 7.0)
-	draw_line(Vector2(-8,-45), Vector2(9,-45), gold, 4.0)
-	draw_rect(Rect2(-15,-7,12,7), Color(0.12,0.08,0.06,alpha))
-	draw_rect(Rect2(4,-7,12,7), Color(0.12,0.08,0.06,alpha))
-	var palm := Vector2(facing * 15.0, -31.0)
-	draw_circle(palm, 5.0, Color(0.30,0.86,0.91,alpha))
-	draw_arc(palm + Vector2(facing*15.0, -1.0), 15.0 if is_pulsing else 7.0, -1.2, 1.2, 18, Color(0.42,0.92,0.93,alpha), 3.0)
-	if is_pulsing:
-		draw_arc(Vector2(facing*31,-35), 36, -1.0 if facing > 0 else 2.2, 1.0 if facing > 0 else 4.2, 18, Color(0.35,0.88,0.92,0.8), 5.0)
