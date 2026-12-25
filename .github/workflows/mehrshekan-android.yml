@@ -89,6 +89,9 @@ jobs:
       - name: Start the first scene headlessly
         run: godot --headless --path mehrshekan --quit-after 120
 
+      - name: Smoke-test title menu, phone UI and dialogue choice
+        run: godot --headless --path mehrshekan --script res://tests/smoke_test.gd
+
       - name: Export debug APK
         run: |
           mkdir -p "$GITHUB_WORKSPACE/mehrshekan/build"
