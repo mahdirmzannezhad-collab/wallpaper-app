@@ -273,6 +273,7 @@ func _on_interact_pressed() -> void:
 	has_met_mahdokht = true
 	mahdokht_npc.call("set_expression", "sad")
 	mahdokht_npc.call("set_motion", "talk")
+	mahdokht_npc.call("set_talking", true)
 	_save_story_state()
 	_update_objective()
 	_play_cinematic(ChapterOneDialogue.get_mahdokht_lines(selected_response))
@@ -557,6 +558,9 @@ func _on_cinematic_finished() -> void:
 	if cinematic and is_instance_valid(cinematic):
 		cinematic.queue_free()
 	cinematic = null
+	if is_instance_valid(mahdokht_npc):
+		mahdokht_npc.call("set_talking", false)
+		mahdokht_npc.call("set_motion", "idle")
 	if dialogue_panel:
 		dialogue_panel.visible = false
 	paused = false

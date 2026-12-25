@@ -13,6 +13,7 @@ const GRAVITY := 1500.0
 var facing: int = 1
 var world_phase: int = 0
 var pulse_timer: float = 0.0
+var pulse_visual_timer: float = 0.0
 var hurt_timer: float = 0.0
 var is_pulsing: bool = false
 var health: int = 5
@@ -62,6 +63,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if pulse_timer > 0.0:
 		pulse_timer -= delta
+	if pulse_visual_timer > 0.0:
+		pulse_visual_timer = maxf(0.0, pulse_visual_timer - delta)
+		queue_redraw()
 	if hurt_timer > 0.0:
 		hurt_timer -= delta
 		if hurt_timer <= 0.0:
@@ -110,6 +114,7 @@ func _emit_pulse() -> void:
 	if pulse_timer > 0.0:
 		return
 	pulse_timer = 0.42
+	pulse_visual_timer = 0.34
 	is_pulsing = true
 	if visual:
 		visual.call("set_motion", "cast")
@@ -137,3 +142,22 @@ func take_damage(amount: int = 1) -> void:
 
 func heal(amount: int = 1) -> void:
 	health = mini(max_health, health + amount)
+
+func _draw() -> void:
+	if pulse_visual_timer <= 0.0:
+		return
+	var progress := 1.0 - pulse_visual_timer / 0.34
+	var tint := Color("#70e0d9") if world_phase == 0 else Color("#c29aff")
+	var center := Vector2(float(facing) * 42.0, -72.0)
+	for wave in range(3):
+		var radius := 20.0 + progress * 78.0 + float(wave) * 11.0
+		var alpha := (1.0 - progress) * (0.42 - float(wave) * 0.09)
+		draw_arc(center, radius, -PI * 0.48, PI * 0.48, 32, Color(tint.r,tint.g,tint.b,alpha), 3.2 - float(wave) * 0.6, true)
+	for rune in range(5):
+		var angle := -PI * 0.42 + float(rune) * PI * 0.21
+		var point := center + Vector2(cos(angle),sin(angle)) * (32.0 + progress * 72.0)
+		draw_colored_polygon(PackedVector2Array([
+			point + Vector2(0,-4), point + Vector2(3,0),
+			point + Vector2(0,4), point + Vector2(-3,0)
+		]), Color(tint.r,tint.g,tint.b,0.7 * (1.0-progress)))
+
