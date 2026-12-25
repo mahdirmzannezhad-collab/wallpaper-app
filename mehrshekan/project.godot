@@ -30,3 +30,4 @@ jump={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":32),Objec
 pulse={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":74),Object(InputEventKey,"physical_keycode":88)]}
 world_shift={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":69),Object(InputEventKey,"physical_keycode":81)]}
 pause={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":4194305)]}
+interact={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":70)]}

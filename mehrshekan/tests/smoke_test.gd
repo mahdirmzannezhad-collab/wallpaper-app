@@ -59,7 +59,29 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: first choice did not insert its authored response.")
 		quit(1)
 		return
+	if str(game.get("selected_response")) != "seek_rasta":
+		push_error("Smoke test failed: selected story branch was not saved by the main scene.")
+		quit(1)
+		return
 
-	print("MEHRSHEKAN_SMOKE_TEST_OK: menu, phone interface, chat and branching response.")
+	var player = game.get("player")
+	var npc = game.get("mahdokht_npc")
+	if player == null or npc == null:
+		push_error("Smoke test failed: the Mahdokht story NPC is missing.")
+		quit(1)
+		return
+	player.global_position = npc.global_position
+	game.call("_on_interact_pressed")
+	if not bool(game.get("has_met_mahdokht")):
+		push_error("Smoke test failed: meeting Mahdokht did not advance the story.")
+		quit(1)
+		return
+	var journal: Label = game.get("objective_label")
+	if journal == null or journal.text.find("پژواک") == -1:
+		push_error("Smoke test failed: quest objective did not update after meeting Mahdokht.")
+		quit(1)
+		return
+
+	print("MEHRSHEKAN_SMOKE_TEST_OK: title, phone, choice branch, Mahdokht encounter and quest progression.")
 	game.queue_free()
 	quit(0)

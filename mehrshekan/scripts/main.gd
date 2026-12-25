@@ -7,6 +7,7 @@ const CinematicScript = preload("res://scripts/cinematic_dialogue.gd")
 const ChapterOneDialogue = preload("res://scripts/dialogue/chapter_one_intro.gd")
 const WorldAtmosphere = preload("res://scripts/world_atmosphere.gd")
 const MainMenuScript = preload("res://scripts/main_menu.gd")
+const CharacterArt = preload("res://scripts/character_art.gd")
 const AZARKUH_BACKGROUND: Texture2D = preload("res://assets/backgrounds/azarkuh_ruins_panorama.svg")
 
 const LEVEL_END := 3680.0
@@ -18,6 +19,16 @@ var player: MehrshekanPlayer
 var cinematic: MehrshekanCinematicDialogue
 var main_menu: MehrshekanMainMenu
 var started: bool = false
+var mahdokht_npc: Node2D
+var interaction_button: Button
+var objective_label: Label
+var journal_panel: PanelContainer
+var journal_text: Label
+var has_met_mahdokht: bool = false
+var vardan_confronted: bool = false
+var finale_started: bool = false
+var finish_after_cinematic: bool = false
+var selected_response: String = "seek_rasta"
 var enemies: Array[MehrshekanEnemy] = []
 var shards: Array[MehrshekanMemoryShard] = []
 var background_sprites: Array[Sprite2D] = []
@@ -44,6 +55,7 @@ func _ready() -> void:
 	_build_background()
 	_build_level()
 	_build_player()
+	_build_story_npc()
 	_build_hud()
 	if controls_root:
 		controls_root.visible = false
@@ -93,12 +105,25 @@ func _process(delta: float) -> void:
 		if player.health <= 0:
 			_show_result(false)
 			return
+		_update_story_interaction()
 		if player.global_position.x >= LEVEL_END:
-			if memory_count >= REQUIRED_SHARDS:
-				_show_result(true)
-			else:
-				player.global_position.x = LEVEL_END - 60.0
-				_show_message("برای بازکردن راه، سه پژواک خاطره را پیدا کن.")
+			if not has_met_mahdokht:
+				player.global_position.x = LEVEL_END - 90.0
+				player.velocity.x = 0.0
+				_show_message("پیش از ورود به دروازه، با ماه‌دخت در خرابه‌های آذرکوه صحبت کن.")
+			elif memory_count < REQUIRED_SHARDS:
+				player.global_position.x = LEVEL_END - 90.0
+				player.velocity.x = 0.0
+				_show_message("مُهر نام هنوز تاریک است؛ سه پژواک خاطره دیگر لازم داری.")
+			elif not vardan_confronted:
+				vardan_confronted = true
+				_save_story_state()
+				_play_cinematic(ChapterOneDialogue.get_vardan_lines())
+			elif not finale_started:
+				finale_started = true
+				finish_after_cinematic = true
+				_save_story_state()
+				_play_cinematic(ChapterOneDialogue.get_seal_reveal_lines(selected_response))
 		_update_hud()
 		_check_enemy_contact()
 	queue_redraw()
@@ -199,6 +224,16 @@ func _build_player() -> void:
 		if is_instance_valid(enemy):
 			enemy.target = player
 
+func _build_story_npc() -> void:
+	mahdokht_npc = CharacterArt.new()
+	mahdokht_npc.call("set_character", CharacterArt.Character.MAHDOKHT)
+	mahdokht_npc.call("set_motion", "idle")
+	mahdokht_npc.call("set_expression", "worried")
+	mahdokht_npc.position = Vector2(1450, 665)
+	mahdokht_npc.scale = Vector2(0.36, 0.36)
+	mahdokht_npc.z_index = 2
+	add_child(mahdokht_npc)
+
 func _add_enemy(pos: Vector2, enemy_phase: int, patrol_min: float, patrol_max: float) -> void:
 	var enemy := EnemySceneScript.new() as MehrshekanEnemy
 	enemy.position = pos
@@ -217,6 +252,74 @@ func _add_shard(pos: Vector2, shard_phase: int) -> void:
 	shard.collected.connect(_on_shard_collected)
 	add_child(shard)
 	shards.append(shard)
+
+func _update_story_interaction() -> void:
+	if not started or paused or finished or not is_instance_valid(mahdokht_npc) or not player:
+		if interaction_button:
+			interaction_button.visible = false
+		return
+	var close_enough := player.global_position.distance_to(mahdokht_npc.global_position) <= 150.0
+	var can_talk := close_enough and not has_met_mahdokht
+	if interaction_button:
+		interaction_button.visible = can_talk
+	if can_talk and Input.is_action_just_pressed("interact"):
+		_on_interact_pressed()
+
+func _on_interact_pressed() -> void:
+	if has_met_mahdokht or not is_instance_valid(mahdokht_npc) or not player:
+		return
+	if player.global_position.distance_to(mahdokht_npc.global_position) > 175.0:
+		return
+	has_met_mahdokht = true
+	mahdokht_npc.call("set_expression", "sad")
+	mahdokht_npc.call("set_motion", "talk")
+	_save_story_state()
+	_update_objective()
+	_play_cinematic(ChapterOneDialogue.get_mahdokht_lines(selected_response))
+
+func _on_story_choice_selected(choice_id: String) -> void:
+	if choice_id.is_empty():
+		return
+	if choice_id == "seek_rasta" or choice_id == "inspect_tarme":
+		selected_response = choice_id
+	_save_story_state()
+	_update_objective()
+
+func _save_story_state() -> void:
+	save.set_value("story", "intro_choice", selected_response)
+	save.set_value("story", "mahdocht_met", has_met_mahdokht)
+	save.set_value("story", "vardan_confronted", vardan_confronted)
+	save.set_value("story", "finale_started", finale_started)
+	save.save("user://mehrshekan_save.cfg")
+
+func _update_objective() -> void:
+	if not objective_label:
+		return
+	if not has_met_mahdokht:
+		objective_label.text = "هدف: ماه‌دخت را در خرابه‌های آذرکوه پیدا کن."
+	elif memory_count < REQUIRED_SHARDS:
+		objective_label.text = "هدف: سه پژواک خاطره جمع کن تا مُهر دفتر روشن شود."
+	elif not vardan_confronted:
+		objective_label.text = "هدف: به دروازه مُهر نام برس."
+	elif not finale_started:
+		objective_label.text = "هدف: دفتر مُهرشده را باز کن و نام رستا را بیاب."
+	else:
+		objective_label.text = "هدف: نام‌های گمشده را به خاطر بسپار."
+
+func _toggle_journal() -> void:
+	if not journal_panel or not started or (cinematic and is_instance_valid(cinematic) and cinematic.visible):
+		return
+	journal_panel.visible = not journal_panel.visible
+	paused = journal_panel.visible
+	if journal_text:
+		journal_text.text = "دفتر آترین\n\n" + objective_label.text + "\n\nسرنخ‌ها:\n• رستا شش سال پیش ناپدید شد؛ اما ترمه هنوز بخشی از صدای او را نگه داشته است.\n• ماه‌دخت فهرستی از نام‌های حذف‌شده را پنهان کرده است.\n• جهان سایه مسیرها و نوشته‌هایی را آشکار می‌کند که در جهان روشن دیده نمی‌شوند.\n• سه پژواک خاطره، مُهر دفتر نام را روشن می‌کنند.\n\nپاسخ آغازین: " + ("جست‌وجوی رستا" if selected_response == "seek_rasta" else "بررسی حافظه ترمه") + "\nپژواک‌های پیدا شده: %d / %d" % [memory_count, REQUIRED_SHARDS]
+	if player:
+		player.set_physics_process(not paused)
+	for enemy in enemies:
+		if is_instance_valid(enemy):
+			enemy.set_physics_process(not paused)
+	if controls_root:
+		controls_root.visible = not paused
 
 func _update_phase_objects() -> void:
 	for node in get_tree().get_nodes_in_group("phase_platforms"):
@@ -269,7 +372,8 @@ func _on_shard_collected() -> void:
 	memory_count += 1
 	phase_energy = minf(100.0, phase_energy + 18.0)
 	_update_hud()
-	_play_cinematic(ChapterOneDialogue.get_memory_echo(memory_count))
+	_play_cinematic(ChapterOneDialogue.get_memory_echo(memory_count, selected_response))
+	_update_objective()
 
 func _check_enemy_contact() -> void:
 	for enemy in enemies:
@@ -291,18 +395,23 @@ func _build_hud() -> void:
 
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 16)
-	panel.size = Vector2(490, 78)
+	panel.size = Vector2(625, 108)
 	root.add_child(panel)
 	var stack := VBoxContainer.new()
 	panel.add_child(stack)
 	hud_label = Label.new()
-	hud_label.add_theme_font_size_override("font_size", 21)
+	hud_label.add_theme_font_size_override("font_size", 19)
 	stack.add_child(hud_label)
+	objective_label = Label.new()
+	objective_label.add_theme_font_size_override("font_size", 15)
+	objective_label.add_theme_color_override("font_color", Color("#e0c18b"))
+	stack.add_child(objective_label)
 	message_label = Label.new()
 	message_label.add_theme_font_size_override("font_size", 16)
 	message_label.add_theme_color_override("font_color", Color(0.70,0.90,0.92))
 	stack.add_child(message_label)
 	_update_hud()
+	_update_objective()
 
 	var pause_button := Button.new()
 	pause_button.text = "Ⅱ"
@@ -311,6 +420,50 @@ func _build_hud() -> void:
 	pause_button.add_theme_font_size_override("font_size", 26)
 	pause_button.pressed.connect(_toggle_pause)
 	root.add_child(pause_button)
+
+	var journal_button := Button.new()
+	journal_button.text = "دفتر"
+	journal_button.position = Vector2(1045, 18)
+	journal_button.size = Vector2(112, 62)
+	journal_button.add_theme_font_size_override("font_size", 18)
+	journal_button.pressed.connect(_toggle_journal)
+	root.add_child(journal_button)
+
+	journal_panel = PanelContainer.new()
+	journal_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	journal_panel.position = Vector2(-350, -245)
+	journal_panel.size = Vector2(700, 490)
+	var journal_style := StyleBoxFlat.new()
+	journal_style.bg_color = Color("#111d2a", 0.98)
+	journal_style.border_color = Color("#c39a64")
+	journal_style.set_border_width_all(2)
+	journal_style.set_corner_radius_all(18)
+	journal_style.content_margin_left = 24
+	journal_style.content_margin_right = 24
+	journal_style.content_margin_top = 20
+	journal_style.content_margin_bottom = 20
+	journal_panel.add_theme_stylebox_override("panel", journal_style)
+	root.add_child(journal_panel)
+	var journal_box := VBoxContainer.new()
+	journal_box.add_theme_constant_override("separation", 15)
+	journal_panel.add_child(journal_box)
+	var journal_title := Label.new()
+	journal_title.text = "دفتر آترین  |  ردّ نام‌های گمشده"
+	journal_title.add_theme_font_size_override("font_size", 27)
+	journal_title.add_theme_color_override("font_color", Color("#e8c58d"))
+	journal_box.add_child(journal_title)
+	journal_text = Label.new()
+	journal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	journal_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	journal_text.add_theme_font_size_override("font_size", 19)
+	journal_text.add_theme_color_override("font_color", Color("#e1e8e5"))
+	journal_box.add_child(journal_text)
+	var close_journal := Button.new()
+	close_journal.text = "بازگشت به ماجراجویی"
+	close_journal.custom_minimum_size = Vector2(0, 52)
+	close_journal.pressed.connect(_toggle_journal)
+	journal_box.add_child(close_journal)
+	journal_panel.visible = false
 
 	controls_root = HBoxContainer.new()
 	controls_root.position = Vector2(18, 585)
@@ -328,6 +481,13 @@ func _build_hud() -> void:
 	_add_hold_button(controls_root, "پرش", "jump", 104)
 	_add_tap_button(controls_root, "پالس نور", "pulse", 104)
 	_add_tap_button(controls_root, "تغییر جهان", "world_shift", 128)
+	interaction_button = Button.new()
+	interaction_button.text = "گفت‌وگو"
+	interaction_button.custom_minimum_size = Vector2(136, 76)
+	interaction_button.add_theme_font_size_override("font_size", 18)
+	interaction_button.pressed.connect(_on_interact_pressed)
+	interaction_button.visible = false
+	controls_root.add_child(interaction_button)
 
 	dialogue_panel = PanelContainer.new()
 	dialogue_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -383,6 +543,7 @@ func _update_hud() -> void:
 		return
 	var hearts := "♥".repeat(player.health) + "♡".repeat(player.max_health - player.health)
 	hud_label.text = "%s   پژواک %d/%d   انرژی %d%%   جهان: %s" % [hearts, memory_count, REQUIRED_SHARDS, int(phase_energy), "سایه" if phase == 1 else "روشن"]
+	_update_objective()
 
 func _show_message(text: String) -> void:
 	if message_label:
@@ -399,6 +560,10 @@ func _on_cinematic_finished() -> void:
 	if dialogue_panel:
 		dialogue_panel.visible = false
 	paused = false
+	if finish_after_cinematic:
+		finish_after_cinematic = false
+		_show_result(true)
+		return
 	if player:
 		player.set_physics_process(true)
 		player.set_process(true)
@@ -423,6 +588,7 @@ func _play_cinematic(lines: Array) -> void:
 	cinematic = CinematicScript.new() as MehrshekanCinematicDialogue
 	add_child(cinematic)
 	cinematic.sequence_finished.connect(_on_cinematic_finished, CONNECT_ONE_SHOT)
+	cinematic.choice_selected.connect(_on_story_choice_selected)
 	cinematic.start_sequence(lines)
 
 func _show_intro() -> void:
@@ -455,6 +621,11 @@ func _show_result(won: bool) -> void:
 	var best := maxi(saved_best, memory_count)
 	save.set_value("progress", "best_memory_count", best)
 	save.set_value("progress", "chapter_one_cleared", won)
+	save.set_value("story", "intro_choice", selected_response)
+	save.set_value("story", "mahdocht_met", has_met_mahdokht)
+	save.set_value("story", "vardan_confronted", vardan_confronted)
+	save.set_value("story", "finale_started", finale_started)
+	save.set_value("progress", "chapter_one_cleared", won)
 	save.save("user://mehrshekan_save.cfg")
 	result_panel = PanelContainer.new()
 	result_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -486,10 +657,29 @@ func _show_result(won: bool) -> void:
 func _load_save() -> void:
 	if save.load("user://mehrshekan_save.cfg") == OK:
 		saved_best = int(save.get_value("progress", "best_memory_count", 0))
+		selected_response = str(save.get_value("story", "intro_choice", "seek_rasta"))
+		has_met_mahdokht = bool(save.get_value("story", "mahdocht_met", false))
+		vardan_confronted = bool(save.get_value("story", "vardan_confronted", false))
+		finale_started = bool(save.get_value("story", "finale_started", false))
 
 func _draw() -> void:
 	var ground_color := Color(0.10,0.13,0.15) if phase == 0 else Color(0.13,0.085,0.18)
 	draw_rect(Rect2(0,665,LEVEL_END+500,100), ground_color)
+	var stone_light := Color("#8e725a") if phase == 0 else Color("#755b8e")
+	var stone_dark := Color("#392f36") if phase == 0 else Color("#2a203d")
+	for i in range(24):
+		var x := float(i) * 164.0 + 34.0
+		draw_line(Vector2(x, 668), Vector2(x + 38.0, 668), Color(stone_light.r,stone_light.g,stone_light.b,0.35), 2.0)
+		draw_line(Vector2(x + 62.0, 686), Vector2(x + 92.0, 686), Color(stone_dark.r,stone_dark.g,stone_dark.b,0.55), 3.0)
+	for x in [290.0, 1160.0, 2180.0, 3060.0]:
+		draw_rect(Rect2(x, 554, 26, 112), stone_dark)
+		draw_rect(Rect2(x - 10, 548, 46, 10), stone_light)
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 8,554),Vector2(x + 13,523),Vector2(x + 34,554)]),stone_light.darkened(0.2))
+		draw_arc(Vector2(x + 13, 630), 10.0, PI, TAU, 20, Color("#d6a66b",0.7), 2.0)
+		var lamp := Color("#73d9d2") if phase == 0 else Color("#bb8cff")
+		draw_circle(Vector2(x + 13, 580), 4.0, Color(lamp.r,lamp.g,lamp.b,0.65))
+	if not has_met_mahdokht:
+		draw_arc(Vector2(1450, 655), 48.0, 0.0, TAU, 42, Color("#d8b77c",0.35), 2.0, true)
 	for i in range(48):
 		var x := float(i)*84.0
 		draw_line(Vector2(x,686),Vector2(x+35,686),Color(0.34,0.32,0.25,0.55),2.0)
@@ -497,3 +687,9 @@ func _draw() -> void:
 	draw_arc(Vector2(LEVEL_END+10,570), 76, PI, TAU, 32, gate_color, 9.0)
 	draw_line(Vector2(LEVEL_END-66,665),Vector2(LEVEL_END-66,565),gate_color,5.0)
 	draw_line(Vector2(LEVEL_END+86,665),Vector2(LEVEL_END+86,565),gate_color,5.0)
+	draw_arc(Vector2(LEVEL_END+10, 570), 58.0, 0.0, TAU, 48, Color(gate_color.r,gate_color.g,gate_color.b,0.45), 2.0, true)
+	draw_colored_polygon(PackedVector2Array([Vector2(LEVEL_END+10,520),Vector2(LEVEL_END+25,555),Vector2(LEVEL_END+10,590),Vector2(LEVEL_END-5,555)]), Color(gate_color.r,gate_color.g,gate_color.b,0.55))
+	for rune in range(7):
+		var angle := TAU * float(rune) / 7.0
+		var point := Vector2(LEVEL_END+10,570) + Vector2(cos(angle),sin(angle))*92.0
+		draw_circle(point,3.0,Color(gate_color.r,gate_color.g,gate_color.b,0.72))

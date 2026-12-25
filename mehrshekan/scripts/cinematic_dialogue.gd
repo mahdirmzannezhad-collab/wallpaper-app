@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name MehrshekanCinematicDialogue
 
 signal sequence_finished
+signal choice_selected(choice_id: String)
 
 const CharacterArt = preload("res://scripts/character_art.gd")
 const CinematicBackdrop = preload("res://scripts/cinematic_backdrop.gd")
@@ -534,6 +535,7 @@ func _choose_option(index: int) -> void:
 	if index >= choices.size():
 		return
 	var option: Dictionary = choices[index]
+	choice_selected.emit(str(option.get("id", "")))
 	_waiting_choice = false
 	for button in _choice_buttons:
 		if is_instance_valid(button):
