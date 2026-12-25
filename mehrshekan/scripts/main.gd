@@ -219,11 +219,38 @@ func _add_platform(x: float, y: float, w: float, h: float, required_phase: int, 
 	polygon.polygon = PackedVector2Array([Vector2(-w/2,-h/2),Vector2(w/2,-h/2),Vector2(w/2,h/2),Vector2(-w/2,h/2)])
 	polygon.color = tint
 	body.add_child(polygon)
+	var top_lip := Polygon2D.new()
+	top_lip.polygon = PackedVector2Array([Vector2(-w/2,-h/2),Vector2(w/2,-h/2),Vector2(w/2,-h/2+5),Vector2(-w/2,-h/2+5)])
+	top_lip.color = tint.lightened(0.34)
+	body.add_child(top_lip)
+	var lower_shadow := Polygon2D.new()
+	lower_shadow.polygon = PackedVector2Array([Vector2(-w/2,h/2-6),Vector2(w/2,h/2-6),Vector2(w/2,h/2),Vector2(-w/2,h/2)])
+	lower_shadow.color = tint.darkened(0.32)
+	body.add_child(lower_shadow)
 	var edge := Line2D.new()
 	edge.points = PackedVector2Array([Vector2(-w/2,-h/2),Vector2(w/2,-h/2)])
 	edge.width = 4.0
-	edge.default_color = tint.lightened(0.42)
+	edge.default_color = tint.lightened(0.50)
 	body.add_child(edge)
+	# Fine vertical seams and small chisel marks break the slab into readable stone blocks.
+	var seam_count: int = maxi(2, int(w / 96.0))
+	for seam in range(1, seam_count):
+		var seam_x: float = -w * 0.5 + w * float(seam) / float(seam_count)
+		var seam_line := Line2D.new()
+		seam_line.points = PackedVector2Array([Vector2(seam_x, -h/2 + 8), Vector2(seam_x, h/2 - 4)])
+		seam_line.width = 1.4
+		seam_line.default_color = Color(0.035, 0.045, 0.06, 0.34)
+		body.add_child(seam_line)
+		var chisel := Line2D.new()
+		chisel.points = PackedVector2Array([Vector2(seam_x + 5, -h/2 + 10), Vector2(seam_x + 12, -h/2 + 13)])
+		chisel.width = 1.3
+		chisel.default_color = tint.lightened(0.46)
+		body.add_child(chisel)
+	var bottom_edge := Line2D.new()
+	bottom_edge.points = PackedVector2Array([Vector2(-w/2,h/2-1),Vector2(w/2,h/2-1)])
+	bottom_edge.width = 2.0
+	bottom_edge.default_color = tint.darkened(0.46)
+	body.add_child(bottom_edge)
 	add_child(body)
 
 func _build_player() -> void:
@@ -499,11 +526,25 @@ func _build_hud() -> void:
 	var panel := PanelContainer.new()
 	panel.position = Vector2(18, 16)
 	panel.size = Vector2(625, 108)
+	var hud_style := StyleBoxFlat.new()
+	hud_style.bg_color = Color("#101b2a", 0.86)
+	hud_style.border_color = Color(0.72, 0.58, 0.39, 0.68)
+	hud_style.set_border_width_all(1)
+	hud_style.border_width_left = 4
+	hud_style.set_corner_radius_all(12)
+	hud_style.content_margin_left = 15
+	hud_style.content_margin_right = 14
+	hud_style.content_margin_top = 8
+	hud_style.content_margin_bottom = 7
+	hud_style.shadow_color = Color(0.0, 0.0, 0.0, 0.24)
+	hud_style.shadow_size = 6
+	panel.add_theme_stylebox_override("panel", hud_style)
 	root.add_child(panel)
 	var stack := VBoxContainer.new()
 	panel.add_child(stack)
 	hud_label = Label.new()
 	hud_label.add_theme_font_size_override("font_size", 19)
+	hud_label.add_theme_color_override("font_color", Color("#f2e4cb"))
 	stack.add_child(hud_label)
 	objective_label = Label.new()
 	objective_label.add_theme_font_size_override("font_size", 15)
