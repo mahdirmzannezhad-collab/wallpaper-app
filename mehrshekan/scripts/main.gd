@@ -4,6 +4,7 @@ const PlayerSceneScript = preload("res://scripts/player.gd")
 const EnemySceneScript = preload("res://scripts/enemy.gd")
 const ShardSceneScript = preload("res://scripts/collectible.gd")
 const CinematicScript = preload("res://scripts/cinematic_dialogue.gd")
+const SealPylonScript = preload("res://scripts/seal_pylon.gd")
 const ChapterOneDialogue = preload("res://scripts/dialogue/chapter_one_intro.gd")
 const WorldAtmosphere = preload("res://scripts/world_atmosphere.gd")
 const MainMenuScript = preload("res://scripts/main_menu.gd")
@@ -34,6 +35,8 @@ var selected_response: String = "seek_rasta"
 var mahdokht_clue: String = "ask_hidden_list"
 var enemies: Array[MehrshekanEnemy] = []
 var shards: Array[MehrshekanMemoryShard] = []
+var seal_pylons: Array = []
+var pylon_count: int = 0
 var background_sprites: Array[Sprite2D] = []
 var phase: int = 0
 var phase_energy: float = 100.0
@@ -118,6 +121,10 @@ func _process(delta: float) -> void:
 				player.global_position.x = LEVEL_END - 90.0
 				player.velocity.x = 0.0
 				_show_message("مُهر نام هنوز تاریک است؛ سه پژواک خاطره دیگر لازم داری.")
+			elif pylon_count < seal_pylons.size():
+				player.global_position.x = LEVEL_END - 90.0
+				player.velocity.x = 0.0
+				_show_message("سه نشان سنگی را به ترتیب روشن، سایه، روشن با پالس نور فعال کن.")
 			elif not vardan_confronted:
 				if is_instance_valid(vardan_npc):
 					vardan_npc.call("set_talking", true)
@@ -194,6 +201,9 @@ func _build_level() -> void:
 	_add_shard(Vector2(2195, 420), 1)
 	_add_shard(Vector2(2780, 475), 0)
 	_add_shard(Vector2(3440, 590), 0)
+	_add_seal_pylon(Vector2(960, 650), 0, 1)
+	_add_seal_pylon(Vector2(2250, 650), 1, 2)
+	_add_seal_pylon(Vector2(3160, 650), 0, 3)
 	_update_phase_objects()
 
 func _add_platform(x: float, y: float, w: float, h: float, required_phase: int, tint: Color) -> void:
@@ -268,6 +278,14 @@ func _add_shard(pos: Vector2, shard_phase: int) -> void:
 	add_child(shard)
 	shards.append(shard)
 
+func _add_seal_pylon(pos: Vector2, needed_phase: int, number: int) -> void:
+	var pylon = SealPylonScript.new()
+	pylon.position = pos
+	pylon.configure(number, needed_phase)
+	pylon.activated.connect(_on_seal_pylon_activated)
+	add_child(pylon)
+	seal_pylons.append(pylon)
+
 func _update_story_interaction() -> void:
 	if not started or paused or finished or not is_instance_valid(mahdokht_npc) or not player:
 		if interaction_button:
@@ -284,7 +302,7 @@ func _update_story_interaction() -> void:
 func _update_vardan_presence() -> void:
 	if not is_instance_valid(vardan_npc):
 		return
-	var should_show := has_met_mahdokht and memory_count >= REQUIRED_SHARDS and not finale_started
+	var should_show := has_met_mahdokht and memory_count >= REQUIRED_SHARDS and pylon_count >= seal_pylons.size() and not finale_started
 	if should_show and not vardan_revealed:
 		vardan_revealed = true
 		vardan_npc.visible = true
@@ -332,6 +350,8 @@ func _update_objective() -> void:
 		objective_label.text = "هدف: ماه‌دخت را در خرابه‌های آذرکوه پیدا کن."
 	elif memory_count < REQUIRED_SHARDS:
 		objective_label.text = "هدف: سه پژواک خاطره جمع کن تا مُهر دفتر روشن شود."
+	elif pylon_count < seal_pylons.size():
+		objective_label.text = "هدف: سه نشان سنگی را با پالس نور به ترتیب روشن، سایه، روشن فعال کن."
 	elif not vardan_confronted:
 		objective_label.text = "هدف: به دروازه مُهر نام برس."
 	elif not finale_started:
@@ -346,7 +366,7 @@ func _toggle_journal() -> void:
 	paused = journal_panel.visible
 	if journal_text:
 		var clue_summary := "ماه‌دخت نشانی دفتر زیر برج شرقی را داد." if mahdokht_clue == "ask_hidden_list" else "ماه‌دخت نشان حلقه شکسته با هفت خط را شرح داد."
-		journal_text.text = "دفتر آترین\n\n" + objective_label.text + "\n\nسرنخ‌ها:\n• رستا شش سال پیش ناپدید شد؛ اما ترمه هنوز بخشی از صدای او را نگه داشته است.\n• ماه‌دخت فهرستی از نام‌های حذف‌شده را پنهان کرده است.\n• " + clue_summary + "\n• جهان سایه مسیرها و نوشته‌هایی را آشکار می‌کند که در جهان روشن دیده نمی‌شوند.\n• سه پژواک خاطره، مُهر دفتر نام را روشن می‌کنند.\n\nپاسخ آغازین: " + ("جست‌وجوی رستا" if selected_response == "seek_rasta" else "بررسی حافظه ترمه") + "\nپژواک‌های پیدا شده: %d / %d" % [memory_count, REQUIRED_SHARDS]
+		journal_text.text = "دفتر آترین\n\n" + objective_label.text + "\n\nسرنخ‌ها:\n• رستا شش سال پیش ناپدید شد؛ اما ترمه هنوز بخشی از صدای او را نگه داشته است.\n• ماه‌دخت فهرستی از نام‌های حذف‌شده را پنهان کرده است.\n• " + clue_summary + "\n• جهان سایه مسیرها و نوشته‌هایی را آشکار می‌کند که در جهان روشن دیده نمی‌شوند.\n• سه پژواک خاطره، مُهر دفتر نام را روشن می‌کنند.\n• سه نشان سنگی به ترتیب جهان روشن، سایه و روشن پاسخ می‌دهند؛ نزدیکشان پالس نور بفرست.\n\nپاسخ آغازین: " + ("جست‌وجوی رستا" if selected_response == "seek_rasta" else "بررسی حافظه ترمه") + "\nپژواک‌های پیدا شده: %d / %d\nنشان‌های فعال: %d / %d" % [memory_count, REQUIRED_SHARDS, pylon_count, seal_pylons.size()]
 	if player:
 		player.set_physics_process(not paused)
 	for enemy in enemies:
@@ -371,6 +391,9 @@ func _update_phase_objects() -> void:
 		if is_instance_valid(shard):
 			shard.visible = shard.phase == phase
 			shard.set_deferred("monitoring", shard.phase == phase)
+	for pylon in seal_pylons:
+		if is_instance_valid(pylon):
+			pylon.set_phase(phase)
 	if player:
 		player.set_phase(phase)
 	for atmosphere_node in get_children():
@@ -397,6 +420,35 @@ func _on_player_pulse(origin: Vector2, facing: int, pulse_phase: int) -> void:
 		var forward_distance := offset.x * float(facing)
 		if forward_distance >= -24.0 and forward_distance <= 112.0 and absf(offset.y) < 78.0:
 			enemy.absorb_pulse(1)
+	_try_activate_seal_pylon(origin, pulse_phase)
+
+func _try_activate_seal_pylon(origin: Vector2, pulse_phase: int) -> bool:
+	if not started or paused or finished:
+		return false
+	for index in range(seal_pylons.size()):
+		var pylon = seal_pylons[index]
+		if not is_instance_valid(pylon) or pylon.active:
+			continue
+		if origin.distance_to(pylon.global_position) > 155.0:
+			continue
+		if index != pylon_count:
+			_show_message("این نشان هنوز نوبتش نیست؛ ترتیب سه نشان را به خاطر بسپار.")
+			return true
+		if pulse_phase != pylon.required_phase:
+			_show_message("این سنگ به جهان %s پاسخ می‌دهد." % ("سایه" if pylon.required_phase == 1 else "روشن"))
+			return true
+		pylon.activate()
+		return true
+	return false
+
+func _on_seal_pylon_activated(pylon_index: int) -> void:
+	if pylon_index != pylon_count + 1:
+		return
+	pylon_count += 1
+	phase_energy = minf(100.0, phase_energy + 12.0)
+	_update_hud()
+	_update_vardan_presence()
+	_show_message("نشان سنگی %d از ۳ بیدار شد." % pylon_count)
 
 func _on_enemy_defeated(points: int) -> void:
 	defeated_count += 1
@@ -576,7 +628,7 @@ func _update_hud() -> void:
 	if not hud_label or not player:
 		return
 	var hearts := "♥".repeat(player.health) + "♡".repeat(player.max_health - player.health)
-	hud_label.text = "%s   پژواک %d/%d   انرژی %d%%   جهان: %s" % [hearts, memory_count, REQUIRED_SHARDS, int(phase_energy), "سایه" if phase == 1 else "روشن"]
+	hud_label.text = "%s   پژواک %d/%d   نشان %d/3   انرژی %d%%   جهان: %s" % [hearts, memory_count, REQUIRED_SHARDS, pylon_count, int(phase_energy), "سایه" if phase == 1 else "روشن"]
 	_update_objective()
 
 func _show_message(text: String) -> void:

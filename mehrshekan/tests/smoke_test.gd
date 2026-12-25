@@ -91,6 +91,31 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: Vardan's world character is missing.")
 		quit(1)
 		return
+	var pylons: Array = game.get("seal_pylons")
+	if pylons.size() != 3:
+		push_error("Smoke test failed: three seal pylons were not created.")
+		quit(1)
+		return
+	var first_pylon = pylons[0]
+	var second_pylon = pylons[1]
+	var third_pylon = pylons[2]
+	game.call("_try_activate_seal_pylon", first_pylon.global_position, 1)
+	if bool(first_pylon.get("active")):
+		push_error("Smoke test failed: a bright-world seal accepted a shadow pulse.")
+		quit(1)
+		return
+	game.call("_try_activate_seal_pylon", first_pylon.global_position, 0)
+	game.call("_try_activate_seal_pylon", second_pylon.global_position, 0)
+	if bool(second_pylon.get("active")):
+		push_error("Smoke test failed: a shadow-world seal accepted a bright pulse.")
+		quit(1)
+		return
+	game.call("_try_activate_seal_pylon", second_pylon.global_position, 1)
+	game.call("_try_activate_seal_pylon", third_pylon.global_position, 0)
+	if int(game.get("pylon_count")) != 3 or not bool(third_pylon.get("active")):
+		push_error("Smoke test failed: the ordered bright-shadow-bright seal puzzle did not complete.")
+		quit(1)
+		return
 	game.set("memory_count", 3)
 	game.call("_update_vardan_presence")
 	if not vardan.visible:
@@ -104,6 +129,6 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 
-	print("MEHRSHEKAN_SMOKE_TEST_OK: phone choice, Mahdokht encounter, quest journal and Vardan apparition.")
+	print("MEHRSHEKAN_SMOKE_TEST_OK: phone choice, Mahdokht, journal, ordered seal puzzle and Vardan apparition.")
 	game.queue_free()
 	quit(0)
