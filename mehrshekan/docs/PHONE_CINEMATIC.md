@@ -15,3 +15,5 @@ Dialogue arrays are authored in scripts/dialogue/*.gd. A line can use speaker, k
 
 ## Implementation rule
 Do not replace the phone UI, message bubbles, or character portraits with screenshots. The phone layout, message flow, choice controls, character expression, and animation remain native, interactive Godot nodes.
+
+Portrait pairing follows the authored left_character/right_character values so the speaker and listener stay consistent across dialogue and memory-echo scenes.
