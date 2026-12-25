@@ -20,3 +20,5 @@ Portrait pairing follows the authored left_character/right_character values so t
 
 ## World presentation update
 The playable level also uses a slower-moving panorama layer and a phase-aware atmospheric pass with drifting mist ribbons and memory motes. These effects are drawn in-engine and shift their accent palette between the bright and shadow worlds.
+
+The main-menu scene is now part of the launch flow: gameplay actors stay idle behind the menu, then the menu starts the first phone cinematic and enables movement after the scene concludes.
