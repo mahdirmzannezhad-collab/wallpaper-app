@@ -287,14 +287,10 @@ func _update_vardan_presence() -> void:
 	if should_show and not vardan_revealed:
 		vardan_revealed = true
 		vardan_npc.visible = true
-		vardan_npc.modulate = Color(1, 1, 1, 0)
-		var reveal_tween := create_tween()
-		reveal_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		reveal_tween.tween_property(vardan_npc, "modulate:a", 0.98 if phase == 1 else 0.28, 0.75)
 	elif not should_show:
 		vardan_npc.visible = false
 		vardan_revealed = false
-	if should_show and vardan_revealed:
+	if should_show:
 		vardan_npc.modulate = Color(1, 1, 1, 0.98 if phase == 1 else 0.28)
 
 func _on_interact_pressed() -> void:

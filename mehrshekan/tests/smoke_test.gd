@@ -87,9 +87,15 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 	game.set("memory_count", 3)
-	game.call("_update_story_interaction")
+	game.call("_update_vardan_presence")
 	if not vardan.visible:
 		push_error("Smoke test failed: Vardan did not appear after the story requirements were met.")
+		quit(1)
+		return
+	game.set("phase", 1)
+	game.call("_update_vardan_presence")
+	if vardan.modulate.a < 0.9:
+		push_error("Smoke test failed: Vardan did not become clear in the shadow world.")
 		quit(1)
 		return
 
