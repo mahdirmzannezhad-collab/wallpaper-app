@@ -799,7 +799,7 @@ func _draw() -> void:
 		draw_arc(Vector2(arch_x, 666), 54.0, PI, TAU, 34, Color(arch_glow.r, arch_glow.g, arch_glow.b, 0.24), 3.0, true)
 		draw_arc(Vector2(arch_x, 666), 48.0, PI, TAU, 34, Color("#d6b27e", 0.36), 2.0, true)
 		for rune in range(5):
-			var rune_x := arch_x - 32.0 + float(rune) * 16.0
+			var rune_x: float = arch_x - 32.0 + float(rune) * 16.0
 			draw_line(Vector2(rune_x, 661), Vector2(rune_x + 4.0, 650), Color("#d8b781", 0.32), 1.4, true)
 	if not has_met_mahdokht:
 		draw_arc(Vector2(1450, 655), 48.0, 0.0, TAU, 42, Color("#d8b77c",0.35), 2.0, true)
