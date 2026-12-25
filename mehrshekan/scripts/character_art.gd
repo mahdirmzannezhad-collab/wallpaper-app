@@ -14,6 +14,8 @@ var _clock: float = 0.0
 var _blink_clock: float = 2.1
 var _blink_amount: float = 0.0
 var _pulse: float = 0.0
+var _previous_motion: String = "idle"
+var _motion_blend: float = 1.0
 
 func _ready() -> void:
 	set_process(true)
@@ -27,6 +29,7 @@ func _process(delta: float) -> void:
 	if _blink_amount > 0.0:
 		_blink_amount -= delta
 	_pulse += delta * 2.0
+	_motion_blend = minf(1.0, _motion_blend + delta * 8.0)
 	queue_redraw()
 
 func set_character(value: int) -> void:
@@ -34,7 +37,11 @@ func set_character(value: int) -> void:
 	queue_redraw()
 
 func set_motion(value: String) -> void:
+	if motion == value:
+		return
+	_previous_motion = motion
 	motion = value
+	_motion_blend = 0.0
 	queue_redraw()
 
 func set_expression(value: String) -> void:
@@ -58,23 +65,14 @@ func _draw() -> void:
 		_draw_tarme()
 		return
 
-	var bob := 0.0
-	var lean := 0.0
-	if motion == "idle" or motion == "talk" or motion == "thought":
-		bob = sin(_clock * 2.6) * 2.8
-	elif motion == "run":
-		bob = absf(sin(_clock * 13.0)) * 5.0
-		lean = -0.035 * float(facing)
-	elif motion == "jump":
-		bob = -4.0
-		lean = -0.07 * float(facing)
-	elif motion == "fall":
-		bob = 2.0
-		lean = 0.05 * float(facing)
-	elif motion == "hurt":
-		lean = -0.11 * float(facing)
-
-	draw_set_transform(Vector2(0.0, bob), lean, Vector2.ONE)
+	var blend := _motion_blend * _motion_blend * (3.0 - 2.0 * _motion_blend)
+	var old_pose := _pose_for_motion(_previous_motion)
+	var new_pose := _pose_for_motion(motion)
+	var pose := old_pose.lerp(new_pose, blend)
+	var bob := pose.x
+	var lean := pose.y
+	var squash := pose.z
+	draw_set_transform(Vector2(0.0, bob), lean, Vector2(1.0 + (1.0 - squash) * 0.45, squash))
 	_draw_shadow()
 	_draw_legs()
 	_draw_cloak_back()
@@ -84,6 +82,25 @@ func _draw() -> void:
 	_draw_hair_and_accessories()
 	_draw_expression()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func _pose_for_motion(state: String) -> Vector3:
+	match state:
+		"run":
+			var step := absf(sin(_clock * 13.0))
+			return Vector3(step * 5.0, -0.035 * float(facing), 0.965 + step * 0.035)
+		"jump":
+			return Vector3(-4.0, -0.07 * float(facing), 1.055)
+		"fall":
+			return Vector3(2.0, 0.05 * float(facing), 0.98)
+		"land":
+			var settle := 1.0 - minf(1.0, _motion_blend * 1.9)
+			return Vector3(2.0 + settle * 3.0, 0.025 * float(facing), 0.91 + settle * 0.04)
+		"cast":
+			return Vector3(-1.5, -0.085 * float(facing), 1.025)
+		"hurt":
+			return Vector3(1.5, -0.11 * float(facing), 0.96)
+		_:
+			return Vector3(sin(_clock * 2.6) * 2.8, sin(_clock * 1.1) * 0.012, 1.0)
 
 func _palette() -> Dictionary:
 	match character_id:
@@ -121,18 +138,26 @@ func _palette() -> Dictionary:
 			}
 
 func _draw_shadow() -> void:
-	var shadow := Color(0.015, 0.025, 0.04, 0.28)
+	var shadow := Color(0.015, 0.025, 0.04, 0.34)
+	draw_circle(Vector2(0, 2), 26.0, Color(0.015, 0.025, 0.04, 0.10))
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(-34, 3), Vector2(-22, -2), Vector2(22, -2),
 		Vector2(34, 3), Vector2(22, 8), Vector2(-22, 8)
 	]), shadow)
+	if motion == "run" or motion == "land":
+		var dust := 0.10 + absf(sin(_clock * 13.0)) * 0.10
+		for i in range(3):
+			var side := -1.0 if i % 2 == 0 else 1.0
+			var point := Vector2(side * (25.0 + float(i) * 5.0), 1.0 + float(i % 2) * 2.0)
+			draw_circle(point, 2.0 + float(i) * 1.1, Color(0.82, 0.72, 0.59, dust))
 
 func _draw_legs() -> void:
 	var p := _palette()
 	var stride := sin(_clock * 13.0) * 13.0 if motion == "run" else 0.0
 	var jump_spread := 8.0 if motion == "jump" else 0.0
-	var left_knee := Vector2(-20.0 + stride * 0.42, -34.0 - jump_spread)
-	var right_knee := Vector2(20.0 - stride * 0.42, -34.0 - jump_spread)
+	var landing_bend := 9.0 if motion == "land" else 0.0
+	var left_knee := Vector2(-20.0 + stride * 0.42, -34.0 - jump_spread + landing_bend)
+	var right_knee := Vector2(20.0 - stride * 0.42, -34.0 - jump_spread + landing_bend)
 	var left_foot := Vector2(-23.0 + stride, -5.0)
 	var right_foot := Vector2(23.0 - stride, -5.0)
 	draw_line(Vector2(-15, -75), left_knee, p.trouser, 16.0, true)
@@ -188,6 +213,31 @@ func _draw_torso() -> void:
 		Vector2(-25, -173), Vector2(0, -156), Vector2(25, -173),
 		Vector2(0, -117)
 	]), p.lining)
+	# Layered cuirass, crossed leather straps and shoulder plates add depth to the silhouette.
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-27, -165), Vector2(-12, -158), Vector2(-7, -120),
+		Vector2(-22, -108), Vector2(-34, -132)
+	]), p.dark.lightened(0.12))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(27, -165), Vector2(12, -158), Vector2(7, -120),
+		Vector2(22, -108), Vector2(34, -132)
+	]), p.cloth_light.darkened(0.08))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-18, -151), Vector2(0, -144), Vector2(18, -151),
+		Vector2(14, -111), Vector2(0, -103), Vector2(-14, -111)
+	]), p.cloth.darkened(0.10))
+	draw_line(Vector2(-12, -148), Vector2(11, -116), p.metal.darkened(0.15), 3.0, true)
+	draw_line(Vector2(12, -148), Vector2(-11, -116), p.lining.darkened(0.1), 2.0, true)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(-44, -164), Vector2(-31, -180), Vector2(-14, -174),
+		Vector2(-18, -157), Vector2(-38, -150)
+	]), p.dark)
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(44, -164), Vector2(31, -180), Vector2(14, -174),
+		Vector2(18, -157), Vector2(38, -150)
+	]), p.cloth_light.darkened(0.1))
+	draw_arc(Vector2(0, -124), 13.0, 0.0, TAU, 28, p.metal, 2.0, true)
+	draw_circle(Vector2(0, -124), 3.0, p.accent)
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(-8, -159), Vector2(0, -151), Vector2(8, -159),
 		Vector2(0, -131)
@@ -381,7 +431,7 @@ func draw_ellipse_placeholder(center: Vector2, radii: Vector2, color: Color) -> 
 	draw_colored_polygon(points, color)
 
 func _draw_tarme() -> void:
-	var flap := sin(_clock * 9.5) * 0.45
+	var flap := sin(_clock * 11.0) * 0.52
 	var bob := sin(_clock * 2.8) * 4.0
 	var metal := Color("#b77943")
 	var bright := Color("#e3b56e")
@@ -400,6 +450,17 @@ func _draw_tarme() -> void:
 		Vector2(30, -145), Vector2(68, -157), Vector2(94, -145),
 		Vector2(58, -130), Vector2(31, -132)
 	]), bright)
+	# Far wing and near wing have separate feather sweeps.
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(5, -153), Vector2(36, -181 - flap * 31.0),
+		Vector2(71, -194 - flap * 36.0), Vector2(53, -150),
+		Vector2(28, -127)
+	]), metal.darkened(0.08))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(12, -151), Vector2(42, -174 - flap * 25.0),
+		Vector2(62, -177 - flap * 30.0), Vector2(48, -147),
+		Vector2(27, -132)
+	]), bright)
 	draw_colored_polygon(PackedVector2Array([
 		Vector2(-28, -150), Vector2(-68, -178 - flap * 34.0),
 		Vector2(-97, -189 - flap * 40.0), Vector2(-78, -144),
@@ -409,6 +470,11 @@ func _draw_tarme() -> void:
 		Vector2(-50, -145), Vector2(-78, -169 - flap * 28.0),
 		Vector2(-86, -151), Vector2(-56, -132)
 	]), bright)
+	for feather in range(4):
+		var feather_x := -75.0 + float(feather) * 9.0
+		draw_line(Vector2(-47, -142), Vector2(feather_x, -169.0 - flap * (20.0 + float(feather) * 3.0)), Color("#f0ca8b", 0.72), 2.0, true)
+	for gear in range(3):
+		draw_arc(Vector2(-7.0 + float(gear) * 7.0, -145.0), 5.0, 0.3, 2.7, 16, dark, 1.3, true)
 	draw_line(Vector2(-25, -113), Vector2(-38, -95), dark, 6.0, true)
 	draw_line(Vector2(3, -113), Vector2(0, -93), dark, 6.0, true)
 	draw_line(Vector2(-43, -95), Vector2(-30, -95), bright, 3.0, true)
@@ -420,4 +486,6 @@ func _draw_tarme() -> void:
 	for i in range(3):
 		draw_line(Vector2(-35.0 - float(i) * 8.0, -121.0), Vector2(-47.0 - float(i) * 8.0, -103.0), metal, 3.0, true)
 	draw_circle(Vector2(-4, -139), 4.0, cyan)
+	var rune_y := -120.0 + sin(_clock * 3.4) * 2.0
+	draw_arc(Vector2(-4, rune_y), 14.0, 0.0, TAU, 24, Color(cyan.r, cyan.g, cyan.b, 0.24), 2.0, true)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -3,8 +3,8 @@ class_name MehrshekanMainMenu
 
 signal start_pressed
 
-const Backdrop = preload("res://scripts/cinematic_backdrop.gd")
 const TitleSeal = preload("res://scripts/title_seal.gd")
+const GAME_BACKDROP: Texture2D = preload("res://assets/backgrounds/azarkuh_ruins_panorama.svg")
 
 var _root: Control
 var _buttons: Array[Button] = []
@@ -25,8 +25,12 @@ func _process(delta: float) -> void:
 		_title.position.y = 92.0 + sin(_clock * 1.25) * 4.0
 
 func _build_menu() -> void:
-	var background := Backdrop.new()
-	background.z_index = -20
+	var background := TextureRect.new()
+	background.texture = GAME_BACKDROP
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	background.stretch_mode = TextureRect.STRETCH_SCALE
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 
 	_root = Control.new()
@@ -136,7 +140,7 @@ func _build_menu() -> void:
 
 	var build_tag := Label.new()
 	build_tag.position = Vector2(36, 675)
-	build_tag.text = "MEHRSHEKAN  •  ARVAN ARCHIVE"
+	build_tag.text = "MEHRSHEKAN  •  PROTOTYPE 0.6  •  ARVAN ARCHIVE"
 	build_tag.add_theme_font_size_override("font_size", 13)
 	build_tag.add_theme_color_override("font_color", Color(0.66, 0.74, 0.78, 0.65))
 	_root.add_child(build_tag)

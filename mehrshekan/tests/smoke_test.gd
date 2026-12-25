@@ -65,6 +65,16 @@ func _run_smoke_test() -> void:
 		return
 
 	var player = game.get("player")
+	var fixed_background: TextureRect = game.get("background_texture_rect")
+	if fixed_background == null or fixed_background.texture == null:
+		push_error("Smoke test failed: fixed scene background is missing.")
+		quit(1)
+		return
+	var background_layer: CanvasLayer = game.get("background_layer")
+	if background_layer == null or background_layer.layer != -20:
+		push_error("Smoke test failed: backdrop is not isolated from the world camera.")
+		quit(1)
+		return
 	var npc = game.get("mahdokht_npc")
 	if player == null or npc == null:
 		push_error("Smoke test failed: the Mahdokht story NPC is missing.")
@@ -78,6 +88,13 @@ func _run_smoke_test() -> void:
 		return
 	game.call("_on_story_choice_selected", "ask_guardians")
 	game.call("_on_cinematic_finished")
+	var background_before_move := fixed_background.position
+	player.global_position.x += 720.0
+	game.call("_process", 0.016)
+	if fixed_background.position.distance_to(background_before_move) > 0.001:
+		push_error("Smoke test failed: the backdrop moved when the player advanced.")
+		quit(1)
+		return
 	if str(game.get("mahdokht_clue")) != "ask_guardians":
 		push_error("Smoke test failed: Mahdokht's second choice was not stored.")
 		quit(1)
@@ -130,6 +147,6 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 
-	print("MEHRSHEKAN_SMOKE_TEST_OK: phone choice, Mahdokht, journal, ordered seal puzzle and Vardan apparition.")
+	print("MEHRSHEKAN_SMOKE_TEST_OK: fixed backdrop, phone choice, Mahdokht, journal, ordered seal puzzle and Vardan apparition.")
 	game.queue_free()
 	quit(0)
