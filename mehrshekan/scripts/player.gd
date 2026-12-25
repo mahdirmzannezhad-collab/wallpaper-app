@@ -19,6 +19,7 @@ var health: int = 5
 var max_health: int = 5
 var invulnerable: bool = false
 var visual: Node2D
+var companion: Node2D
 
 func _ready() -> void:
 	collision_layer = 1
@@ -38,6 +39,14 @@ func _ready() -> void:
 	visual.scale = Vector2(0.34, 0.34)
 	visual.position = Vector2(0, 1)
 	add_child(visual)
+
+	# Tarme is a live animated companion, not a decorative image.
+	companion = CharacterArt.new()
+	companion.call("set_character", CharacterArt.Character.TARME)
+	companion.scale = Vector2(0.34, 0.34)
+	companion.position = Vector2(-facing * 45.0, -76.0)
+	companion.z_index = 3
+	add_child(companion)
 
 	var camera := Camera2D.new()
 	camera.position = Vector2(0, -90)
@@ -83,6 +92,9 @@ func _update_visual() -> void:
 		return
 	visual.call("set_facing", facing)
 	visual.call("set_phase", world_phase)
+	if companion:
+		companion.call("set_phase", world_phase)
+		companion.position = Vector2(-facing * 47.0, -78.0 + sin(Time.get_ticks_msec() / 310.0) * 3.4)
 	if invulnerable:
 		visual.call("set_motion", "hurt")
 	elif is_pulsing:
