@@ -59,10 +59,13 @@ func _build_menu() -> void:
 	stack.add_theme_constant_override("separation", 14)
 	frame.add_child(stack)
 
+	var emblem_slot := Control.new()
+	emblem_slot.custom_minimum_size = Vector2(150, 150)
+	emblem_slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	stack.add_child(emblem_slot)
 	var emblem := TitleSeal.new()
-	emblem.custom_minimum_size = Vector2(150, 150)
-	emblem.position = Vector2(230, 18)
-	stack.add_child(emblem)
+	emblem.position = Vector2(75, 75)
+	emblem_slot.add_child(emblem)
 
 	_title = Label.new()
 	_title.text = "مِهرشکن"
