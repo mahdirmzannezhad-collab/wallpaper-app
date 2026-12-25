@@ -6,6 +6,7 @@ const ShardSceneScript = preload("res://scripts/collectible.gd")
 const CinematicScript = preload("res://scripts/cinematic_dialogue.gd")
 const ChapterOneDialogue = preload("res://scripts/dialogue/chapter_one_intro.gd")
 const WorldAtmosphere = preload("res://scripts/world_atmosphere.gd")
+const MainMenuScript = preload("res://scripts/main_menu.gd")
 const AZARKUH_BACKGROUND: Texture2D = preload("res://assets/backgrounds/azarkuh_ruins_panorama.svg")
 
 const LEVEL_END := 3680.0
@@ -15,6 +16,8 @@ const SHIFT_REGEN := 16.0
 
 var player: MehrshekanPlayer
 var cinematic: MehrshekanCinematicDialogue
+var main_menu: MehrshekanMainMenu
+var started: bool = false
 var enemies: Array[MehrshekanEnemy] = []
 var shards: Array[MehrshekanMemoryShard] = []
 var background_sprites: Array[Sprite2D] = []
@@ -42,11 +45,41 @@ func _ready() -> void:
 	_build_level()
 	_build_player()
 	_build_hud()
-	_show_intro()
+	if controls_root:
+		controls_root.visible = false
+	if player:
+		player.set_physics_process(false)
+		player.set_process(false)
+	for enemy in enemies:
+		if is_instance_valid(enemy):
+			enemy.set_physics_process(false)
+			enemy.set_process(false)
+	_show_title_menu()
 	queue_redraw()
 
+func _show_title_menu() -> void:
+	main_menu = MainMenuScript.new() as MehrshekanMainMenu
+	add_child(main_menu)
+	main_menu.start_pressed.connect(_on_title_menu_started, CONNECT_ONE_SHOT)
+
+func _on_title_menu_started() -> void:
+	started = true
+	if main_menu and is_instance_valid(main_menu):
+		main_menu.queue_free()
+	main_menu = null
+	if controls_root:
+		controls_root.visible = true
+	if player:
+		player.set_physics_process(true)
+		player.set_process(true)
+	for enemy in enemies:
+		if is_instance_valid(enemy):
+			enemy.set_physics_process(true)
+			enemy.set_process(true)
+	_show_intro()
+
 func _process(delta: float) -> void:
-	if paused or finished:
+	if not started or paused or finished:
 		return
 	elapsed += delta
 	_update_background_parallax()
@@ -71,7 +104,7 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("pause") and not finished:
+	if started and event.is_action_pressed("pause") and not finished:
 		_toggle_pause()
 
 func _build_background() -> void:
