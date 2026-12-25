@@ -82,6 +82,7 @@ jobs:
           test -s mehrshekan/scripts/main.gd
           test -s mehrshekan/scripts/player.gd
           test -s mehrshekan/export_presets.cfg
+          test -s mehrshekan/tests/smoke_test.gd
 
       - name: Import project and parse GDScript
         run: godot --headless --editor --path mehrshekan --quit
