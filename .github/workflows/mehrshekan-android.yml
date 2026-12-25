@@ -1,0 +1,101 @@
+name: Mehrshekan Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mehrshekan-game]
+    paths:
+      - 'mehrshekan/**'
+      - '.github/workflows/mehrshekan-android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Import, test and export Android APK
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.8 and matching export templates
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.8.0
+          use-dotnet: false
+          include-templates: true
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android export requirements
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager \
+            "platform-tools" \
+            "build-tools;36.1.0" \
+            "platforms;android-36" \
+            "cmdline-tools;latest" \
+            "ndk;29.0.14206865" \
+            "cmake;3.22.1"
+
+          mkdir -p "$HOME/.android" "$HOME/.config/godot"
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF_SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF_SETTINGS
+
+          {
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/.android/debug.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+          } >> "$GITHUB_ENV"
+
+      - name: Verify project files
+        run: |
+          test -s mehrshekan/project.godot
+          test -s mehrshekan/scenes/main.tscn
+          test -s mehrshekan/assets/backgrounds/azarkuh_ruins_panorama.svg
+          test -s mehrshekan/scripts/main.gd
+          test -s mehrshekan/scripts/player.gd
+          test -s mehrshekan/export_presets.cfg
+
+      - name: Import project and parse GDScript
+        run: godot --headless --editor --path mehrshekan --quit
+
+      - name: Start the first scene headlessly
+        run: godot --headless --path mehrshekan --quit-after 120
+
+      - name: Export debug APK
+        run: |
+          mkdir -p mehrshekan/build
+          godot --headless --path mehrshekan --export-debug "Android" mehrshekan/build/mehrshekan-debug.apk
+          test -s mehrshekan/build/mehrshekan-debug.apk
+          file mehrshekan/build/mehrshekan-debug.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mehrshekan-debug-apk
+          path: mehrshekan/build/mehrshekan-debug.apk
+          if-no-files-found: error
+          retention-days: 14
