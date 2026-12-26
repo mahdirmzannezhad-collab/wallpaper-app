@@ -226,14 +226,35 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: main ground collision layer or mask is disabled.")
 		quit(1)
 		return
-	var painted_ground: TextureRect = main_ground.get_node_or_null("StonePlatformTexture")
-	if painted_ground == null or not painted_ground.texture is AtlasTexture or painted_ground.size.y > 150.0:
-		push_error("Smoke test failed: main route is not using the thin, cropped GameArt platform strip.")
+	var painted_ground_node := main_ground.get_node_or_null("StonePlatformTexture")
+	if painted_ground_node == null:
+		push_error("Smoke test failed: StonePlatformTexture child is missing from MainSafeGround.")
+		quit(1)
+		return
+	if not painted_ground_node is TextureRect:
+		push_error("Smoke test failed: StonePlatformTexture is %s, expected TextureRect." % painted_ground_node.get_class())
+		quit(1)
+		return
+	var painted_ground := painted_ground_node as TextureRect
+	if painted_ground.texture == null:
+		push_error("Smoke test failed: GameArt ground TextureRect has no texture.")
+		quit(1)
+		return
+	if painted_ground.size.y <= 0.0 or painted_ground.size.y > 150.0:
+		push_error("Smoke test failed: GameArt ground visual height is %.1f, expected 1..150." % painted_ground.size.y)
 		quit(1)
 		return
 	var ground_atlas := painted_ground.texture as AtlasTexture
-	if ground_atlas.region.size != Vector2(1024.0, 160.0) or painted_ground.material == null:
-		push_error("Smoke test failed: the ground atlas crop or white-background key is missing.")
+	if ground_atlas == null:
+		push_error("Smoke test failed: GameArt ground texture is %s, expected AtlasTexture." % painted_ground.texture.get_class())
+		quit(1)
+		return
+	if ground_atlas.region.size != Vector2(1024.0, 160.0):
+		push_error("Smoke test failed: ground atlas crop size is %s, expected 1024x160." % str(ground_atlas.region.size))
+		quit(1)
+		return
+	if painted_ground.material == null:
+		push_error("Smoke test failed: GameArt ground white-background key material is missing.")
 		quit(1)
 		return
 
