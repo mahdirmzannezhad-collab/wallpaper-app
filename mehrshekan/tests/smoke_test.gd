@@ -194,7 +194,7 @@ func _run_smoke_test() -> void:
 	var floor_intervals: Array = []
 	for platform in phase_platforms:
 		var collision = platform.get_node_or_null("CollisionShape2D")
-		if int(platform.get_meta("required_phase", -1)) == -1 and collision and collision.shape is RectangleShape2D:
+		if collision and collision.shape is RectangleShape2D and platform.position.y >= 700.0:
 			var width := (collision.shape as RectangleShape2D).size.x
 			if width >= 900.0:
 				floor_intervals.append([platform.position.x - width * 0.5, platform.position.x + width * 0.5])
