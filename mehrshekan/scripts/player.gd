@@ -74,6 +74,7 @@ func _ready() -> void:
 	# The camera now follows the hero vertically, keeping the ground above touch controls.
 	camera.limit_bottom = 1240
 	add_child(camera)
+	camera.make_current()
 	_update_visual()
 
 func _process(delta: float) -> void:

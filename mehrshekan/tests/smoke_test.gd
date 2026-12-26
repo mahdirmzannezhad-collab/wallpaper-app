@@ -119,9 +119,9 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: the hero did not settle safely onto the starting ground.")
 		quit(1)
 		return
-	var player_camera: Camera2D = player.get_node_or_null("Camera2D")
-	if player_camera == null or player_camera.limit_bottom < 1100:
-		push_error("Smoke test failed: camera is still pinned to the lower screen edge.")
+	var player_camera: Camera2D = player.get("camera")
+	if player_camera == null or player_camera.limit_bottom < 1100 or not player_camera.is_current():
+		push_error("Smoke test failed: camera is not the active, vertically tracking player camera.")
 		quit(1)
 		return
 	var fixed_background: TextureRect = game.get("background_texture_rect")
