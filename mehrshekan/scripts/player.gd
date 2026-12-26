@@ -39,6 +39,7 @@ func _ready() -> void:
 
 	# The in-game hero and cinematic portrait share one code-drawn character rig.
 	visual = CharacterArt.new()
+	visual.name = "AatrinVisual"
 	visual.set_script(CharacterArt)
 	visual.call("set_character", CharacterArt.Character.AATRIN)
 	visual.scale = Vector2(0.39, 0.39)
@@ -47,6 +48,7 @@ func _ready() -> void:
 
 	# Tarme is a live animated companion, not a decorative image.
 	companion = CharacterArt.new()
+	companion.name = "TarmeVisual"
 	companion.call("set_character", CharacterArt.Character.TARME)
 	companion.scale = Vector2(0.38, 0.38)
 	companion.position = Vector2(-facing * 45.0, -76.0)

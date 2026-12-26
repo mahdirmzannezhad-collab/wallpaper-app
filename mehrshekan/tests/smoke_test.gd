@@ -66,18 +66,29 @@ func _run_smoke_test() -> void:
 
 	var player = game.get("player")
 	var fixed_background: TextureRect = game.get("background_texture_rect")
-	if fixed_background == null or fixed_background.texture == null:
-		push_error("Smoke test failed: fixed scene background is missing.")
+	var repeat_background: TextureRect = game.get("background_repeat_rect")
+	if fixed_background == null or fixed_background.texture == null or repeat_background == null:
+		push_error("Smoke test failed: painted parallax background is missing.")
 		quit(1)
 		return
 	var background_layer: CanvasLayer = game.get("background_layer")
 	if background_layer == null or background_layer.layer != -20:
-		push_error("Smoke test failed: backdrop is not isolated from the world camera.")
+		push_error("Smoke test failed: backdrop layer is not behind the world.")
+		quit(1)
+		return
+	var hero_art = player.get_node_or_null("AatrinVisual/CharacterSprite") if player else null
+	if hero_art == null or not hero_art is AnimatedSprite2D:
+		push_error("Smoke test failed: Aatrin is not using the new animated sprite atlas.")
 		quit(1)
 		return
 	var npc = game.get("mahdokht_npc")
 	if player == null or npc == null:
 		push_error("Smoke test failed: the Mahdokht story NPC is missing.")
+		quit(1)
+		return
+	var mahdokht_sprite = npc.get_node_or_null("CharacterSprite")
+	if mahdokht_sprite == null or not mahdokht_sprite is AnimatedSprite2D:
+		push_error("Smoke test failed: Mahdokht is not using the story sprite atlas.")
 		quit(1)
 		return
 	player.global_position = npc.global_position
@@ -88,11 +99,11 @@ func _run_smoke_test() -> void:
 		return
 	game.call("_on_story_choice_selected", "ask_guardians")
 	game.call("_on_cinematic_finished")
-	var background_before_move := fixed_background.position
+	var background_before_move := fixed_background.position.x
 	player.global_position.x += 720.0
 	game.call("_process", 0.016)
-	if fixed_background.position.distance_to(background_before_move) > 0.001:
-		push_error("Smoke test failed: the backdrop moved when the player advanced.")
+	if fixed_background.position.x >= background_before_move or absf(repeat_background.position.x - fixed_background.position.x - 1360.0) > 0.01:
+		push_error("Smoke test failed: the painted parallax strip did not scroll and tile correctly.")
 		quit(1)
 		return
 	if str(game.get("mahdokht_clue")) != "ask_guardians":
@@ -153,6 +164,11 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 	var fade_enemy = enemy_list[0]
+	var wraith_sprite = fade_enemy.get_node_or_null("WraithSprite")
+	if wraith_sprite == null or not wraith_sprite is AnimatedSprite2D:
+		push_error("Smoke test failed: spectral enemy is not using the new sprite atlas.")
+		quit(1)
+		return
 	fade_enemy.call("absorb_pulse", 9)
 	if not bool(fade_enemy.get("dying")) or bool(fade_enemy.get("active")):
 		push_error("Smoke test failed: defeated enemy did not enter its dissolve animation.")

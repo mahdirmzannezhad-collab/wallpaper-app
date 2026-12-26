@@ -9,7 +9,7 @@ const ChapterOneDialogue = preload("res://scripts/dialogue/chapter_one_intro.gd"
 const WorldAtmosphere = preload("res://scripts/world_atmosphere.gd")
 const MainMenuScript = preload("res://scripts/main_menu.gd")
 const CharacterArt = preload("res://scripts/character_art.gd")
-const AZARKUH_BACKGROUND: Texture2D = preload("res://assets/backgrounds/azarkuh_ruins_panorama.svg")
+const AZARKUH_BACKGROUND: Texture2D = preload("res://assets/backgrounds/azarkuh_ruins_07.jpg")
 
 const LEVEL_END := 3680.0
 const REQUIRED_SHARDS := 3
@@ -39,6 +39,7 @@ var seal_pylons: Array = []
 var pylon_count: int = 0
 var background_layer: CanvasLayer
 var background_texture_rect: TextureRect
+var background_repeat_rect: TextureRect
 var phase_flash_rect: ColorRect
 var phase: int = 0
 var phase_energy: float = 100.0
@@ -140,6 +141,7 @@ func _process(delta: float) -> void:
 				_play_cinematic(ChapterOneDialogue.get_seal_reveal_lines(selected_response, mahdokht_clue))
 		_update_hud()
 		_check_enemy_contact()
+	_update_background_scroll()
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -147,19 +149,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_pause()
 
 func _build_background() -> void:
-	# Scene art lives in screen space, isolated from the world camera.
+	# Screen-space painted scenery shifts at a slower rate than the camera for a restrained parallax effect.
 	background_layer = CanvasLayer.new()
 	background_layer.layer = -20
 	add_child(background_layer)
-	background_texture_rect = TextureRect.new()
-	background_texture_rect.texture = AZARKUH_BACKGROUND
-	background_texture_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background_texture_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background_texture_rect.stretch_mode = TextureRect.STRETCH_SCALE
-	background_texture_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	background_texture_rect = _make_background_strip()
+	background_texture_rect.position = Vector2(0.0, -24.0)
 	background_layer.add_child(background_texture_rect)
+	background_repeat_rect = _make_background_strip()
+	background_repeat_rect.position = Vector2(1360.0, -24.0)
+	background_layer.add_child(background_repeat_rect)
 	var background_shade := ColorRect.new()
-	background_shade.color = Color(0.012, 0.022, 0.041, 0.24)
+	background_shade.color = Color(0.012, 0.022, 0.041, 0.16)
 	background_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background_layer.add_child(background_shade)
@@ -169,10 +170,32 @@ func _build_background() -> void:
 	add_child(atmosphere)
 	_update_background_tint()
 
-func _update_background_tint() -> void:
-	if not is_instance_valid(background_texture_rect):
+func _make_background_strip() -> TextureRect:
+	var strip := TextureRect.new()
+	strip.texture = AZARKUH_BACKGROUND
+	strip.position = Vector2.ZERO
+	strip.size = Vector2(1360.0, 768.0)
+	strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	strip.stretch_mode = TextureRect.STRETCH_SCALE
+	strip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return strip
+
+func _update_background_scroll() -> void:
+	if not is_instance_valid(background_texture_rect) or not is_instance_valid(background_repeat_rect):
 		return
-	background_texture_rect.modulate = Color(0.78, 0.75, 0.94, 1.0) if phase == 1 else Color(1.0, 0.96, 0.87, 1.0)
+	var world_x := player.global_position.x if is_instance_valid(player) else player_start.x
+	var travel := clampf(world_x - player_start.x, 0.0, LEVEL_END - player_start.x)
+	var offset := -travel * 0.18
+	background_texture_rect.position.x = offset
+	background_repeat_rect.position.x = 1360.0 + offset
+
+func _update_background_tint() -> void:
+	var tint := Color(0.78, 0.75, 0.94, 1.0) if phase == 1 else Color(1.0, 0.96, 0.87, 1.0)
+	if is_instance_valid(background_texture_rect):
+		background_texture_rect.modulate = tint
+	if is_instance_valid(background_repeat_rect):
+		background_repeat_rect.modulate = tint
 
 func _build_level() -> void:
 	_add_platform(0, 720, 780, 110, -1, Color(0.18,0.22,0.25))
@@ -266,6 +289,7 @@ func _build_player() -> void:
 
 func _build_story_npc() -> void:
 	mahdokht_npc = CharacterArt.new()
+	mahdokht_npc.name = "MahdokhtVisual"
 	mahdokht_npc.call("set_character", CharacterArt.Character.MAHDOKHT)
 	mahdokht_npc.call("set_motion", "idle")
 	mahdokht_npc.call("set_expression", "worried")
@@ -274,6 +298,7 @@ func _build_story_npc() -> void:
 	mahdokht_npc.z_index = 2
 	add_child(mahdokht_npc)
 	vardan_npc = CharacterArt.new()
+	vardan_npc.name = "VardanVisual"
 	vardan_npc.call("set_character", CharacterArt.Character.VARDAN)
 	vardan_npc.call("set_motion", "idle")
 	vardan_npc.call("set_expression", "worried")

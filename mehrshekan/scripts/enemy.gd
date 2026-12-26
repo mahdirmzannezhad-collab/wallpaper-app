@@ -4,6 +4,8 @@ class_name MehrshekanEnemy
 signal defeated(points: int)
 
 const GRAVITY := 1500.0
+const WRAITH_ATLAS: Texture2D = preload("res://assets/enemies/memory_wraith_atlas.jpg")
+
 var stability: int = 2
 var phase: int = 0
 var patrol_left: float = 0.0
@@ -16,6 +18,7 @@ var hit_flash: float = 0.0
 var dying: bool = false
 var death_timer: float = 0.0
 var _clock: float = 0.0
+var _sprite: AnimatedSprite2D
 
 func _ready() -> void:
 	collision_layer = 2
@@ -27,6 +30,48 @@ func _ready() -> void:
 	body.shape = shape
 	body.position.y = -22.0
 	add_child(body)
+	_build_visual()
+
+func _build_visual() -> void:
+	_sprite = AnimatedSprite2D.new()
+	_sprite.name = "WraithSprite"
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.position = Vector2.ZERO
+	_sprite.offset = Vector2(0.0, -166.0)
+	_sprite.scale = Vector2(0.16, 0.16)
+	_sprite.sprite_frames = SpriteFrames.new()
+	_sprite.sprite_frames.remove_animation("default")
+	_add_sprite_animation("hover", [0, 1, 2, 1], 8.0)
+	_add_sprite_animation("charge", [2, 3, 2], 9.0)
+	_add_sprite_animation("dissolve", [4, 5, 6, 7], 11.0)
+	_sprite.animation = "hover"
+	_sprite.play()
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	if (c.r > 0.56 && c.b > 0.22 && c.g < 0.19 && c.r - c.g > 0.42 && c.b - c.g > 0.22 && c.r > c.b * 1.25) {
+		c.a = 0.0;
+	}
+	COLOR = c;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	_sprite.material = material
+	add_child(_sprite)
+
+func _add_sprite_animation(animation_name: String, indices: Array, speed_value: float) -> void:
+	_sprite.sprite_frames.add_animation(animation_name)
+	_sprite.sprite_frames.set_animation_speed(animation_name, speed_value)
+	_sprite.sprite_frames.set_animation_loop(animation_name, animation_name != "dissolve")
+	for index in indices:
+		var atlas_frame := AtlasTexture.new()
+		atlas_frame.atlas = WRAITH_ATLAS
+		var row := floori(float(index) / 4.0)
+		atlas_frame.region = Rect2(float(int(index) % 4) * 256.0, float(row) * 512.0, 256.0, 512.0)
+		_sprite.sprite_frames.add_frame(animation_name, atlas_frame)
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
@@ -63,6 +108,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y = 0.0
 	move_and_slide()
+	if is_instance_valid(_sprite):
+		_sprite.flip_h = direction > 0
+		_sprite.modulate = Color("#c6f7f5") if hit_flash > 0.0 else Color.WHITE
 	queue_redraw()
 
 func set_phase_active(value: bool) -> void:
@@ -81,55 +129,19 @@ func absorb_pulse(strength: int = 1) -> void:
 		active = false
 		set_deferred("collision_layer", 0)
 		set_deferred("collision_mask", 0)
+		if is_instance_valid(_sprite):
+			_sprite.animation = "dissolve"
+			_sprite.play("dissolve")
 		defeated.emit(100)
 	queue_redraw()
 
 func _draw() -> void:
-	var base := Color("#2c7778") if phase == 0 else Color("#67438f")
 	var accent := Color("#87e4df") if phase == 0 else Color("#d3a0ff")
 	if hit_flash > 0.0:
-		base = Color("#f8dfb2")
 		accent = Color.WHITE
 	var death_progress := clampf(death_timer / 0.48, 0.0, 1.0) if dying else 0.0
-	var bob := sin(_clock * 5.2) * 2.8 - death_progress * 18.0
-	var sway := sin(_clock * 3.4) * 0.08
-	var body_scale := 1.0 + death_progress * 0.36
-	draw_set_transform(Vector2(0.0, bob), sway, Vector2(body_scale, body_scale))
 	for ring in range(4, 0, -1):
-		var radius := 18.0 + float(ring) * 6.0 + sin(_clock * 2.4 + float(ring)) * 1.4 + death_progress * 24.0
-		var ring_alpha := 0.035 + death_progress * 0.12
-		draw_arc(Vector2(0, -25), radius, 0.2, TAU - 0.2, 36, Color(accent.r, accent.g, accent.b, ring_alpha), 5.0 + float(ring), true)
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-21,-12), Vector2(-25,-33), Vector2(-17,-52), Vector2(-5,-57),
-		Vector2(14,-51), Vector2(24,-31), Vector2(18,-8), Vector2(7,2),
-		Vector2(-12,1)
-	]), base)
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-16,-14), Vector2(-13,-37), Vector2(-6,-48),
-		Vector2(1,-43), Vector2(-2,-20), Vector2(-7,-5)
-	]), base.lightened(0.18))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(10,-14), Vector2(16,-35), Vector2(12,-49),
-		Vector2(23,-31), Vector2(19,-9)
-	]), base.darkened(0.25))
-	for side in [-1.0, 1.0]:
-		var wave := sin(_clock * 7.0 + side) * 5.0
-		draw_line(Vector2(side * 11.0, -12), Vector2(side * 22.0, -1 + wave), accent.darkened(0.18), 4.0, true)
-		draw_line(Vector2(side * 22.0, -1 + wave), Vector2(side * 32.0, 5 + wave * 1.3), Color(accent.r, accent.g, accent.b, 0.65), 2.0, true)
-	draw_circle(Vector2(-7,-38), 3.0, Color("#17202d"))
-	draw_circle(Vector2(8,-38), 3.0, Color("#17202d"))
-	draw_circle(Vector2(-6,-39), 1.2, accent)
-	draw_circle(Vector2(9,-39), 1.2, accent)
-	draw_line(Vector2(-11,-29), Vector2(0,-26), base.darkened(0.42), 2.0, true)
-	draw_line(Vector2(0,-26), Vector2(10,-30), base.darkened(0.42), 2.0, true)
-	draw_circle(Vector2(0,-17), 5.5, accent.darkened(0.1))
-	draw_circle(Vector2(0,-17), 2.0, Color("#fff3d2"))
-	draw_arc(Vector2(0,-17), 14.0, PI, TAU, 24, Color(accent.r,accent.g,accent.b,0.62), 2.0, true)
-	for i in range(stability):
-		draw_circle(Vector2(-7.0 + float(i) * 14.0, -66), 2.2, accent)
-	if dying:
-		for spark in range(9):
-			var angle := TAU * float(spark) / 9.0 + _clock * 2.2
-			var ray := Vector2(cos(angle), sin(angle)) * (23.0 + death_progress * 45.0)
-			draw_circle(Vector2(0, -27) + ray, 2.0 * (1.0 - death_progress * 0.4), Color(accent.r, accent.g, accent.b, 0.82 * (1.0 - death_progress * 0.35)))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var radius := 24.0 + float(ring) * 7.0 + sin(_clock * 2.4 + float(ring)) * 1.4 + death_progress * 24.0
+		var ring_alpha := 0.045 + death_progress * 0.11
+		draw_arc(Vector2(0, -30), radius, 0.2, TAU - 0.2, 36, Color(accent.r, accent.g, accent.b, ring_alpha), 3.0 + float(ring) * 0.7, true)
+	draw_circle(Vector2(0, -30), 35.0, Color(accent.r, accent.g, accent.b, 0.035))
