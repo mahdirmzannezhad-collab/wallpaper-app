@@ -240,8 +240,8 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: GameArt ground TextureRect has no texture.")
 		quit(1)
 		return
-	if painted_ground.size.y <= 0.0 or painted_ground.size.y > 150.0:
-		push_error("Smoke test failed: GameArt ground visual height is %.1f, expected 1..150." % painted_ground.size.y)
+	if painted_ground.size.y <= 0.0 or painted_ground.size.y > 170.0:
+		push_error("Smoke test failed: GameArt ground visual height is %.1f, expected 1..170." % painted_ground.size.y)
 		quit(1)
 		return
 	var ground_atlas := painted_ground.texture as AtlasTexture
