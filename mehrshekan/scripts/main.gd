@@ -11,7 +11,7 @@ const MainMenuScript = preload("res://scripts/main_menu.gd")
 const CharacterArt = preload("res://scripts/character_art.gd")
 const AZARKUH_BACKGROUND: Texture2D = preload("res://assets/backgrounds/azarkuh_hq.jpg")
 const PLATFORM_ATLAS: Texture2D = preload("res://assets/tiles/azarkuh_platform_strip.jpg")
-const MAIN_GROUND_TEXTURE: Texture2D = preload("res://assets/tiles/azarkuh_main_ground.svg")
+const GAMEART_PLATFORM_TEXTURE: Texture2D = preload("res://assets/tiles/azarkuh_gameart_platform.png")
 const FLOATING_LEDGE_TEXTURE: Texture2D = preload("res://assets/tiles/azarkuh_floating_ledge.svg")
 const WORLD_PROPS_ATLAS: Texture2D = preload("res://assets/props/azarkuh_world_props.jpg")
 
@@ -245,12 +245,12 @@ func _build_level() -> void:
 	_add_platform(3540, 565, 180, 24, 0, Color.WHITE)
 	_add_platform(3820, 535, 170, 24, 0, Color.WHITE)
 
-	_add_enemy(Vector2(520, 550), 0, 445, 625)
-	_add_enemy(Vector2(1125, 550), 1, 1030, 1210)
-	_add_enemy(Vector2(1730, 550), 0, 1640, 1810)
-	_add_enemy(Vector2(2270, 550), 1, 2190, 2350)
-	_add_enemy(Vector2(2820, 550), 0, 2740, 2925)
-	_add_enemy(Vector2(3420, 550), 1, 3320, 3520)
+	_add_enemy(Vector2(520, 680), 0, 445, 625)
+	_add_enemy(Vector2(1125, 680), 1, 1030, 1210)
+	_add_enemy(Vector2(1730, 680), 0, 1640, 1810)
+	_add_enemy(Vector2(2270, 680), 1, 2190, 2350)
+	_add_enemy(Vector2(2820, 680), 0, 2740, 2925)
+	_add_enemy(Vector2(3420, 680), 1, 3320, 3520)
 
 	# The first echo is reachable with Aatrin's jump; later echoes reward flight and phase switching.
 	_add_shard(Vector2(520, 525), 0)
@@ -288,31 +288,58 @@ func _add_platform(x: float, y: float, w: float, h: float, required_phase: int, 
 		body.set_meta("safe_ground_width", w)
 		body.set_meta("safe_ground_top", y - h * 0.5)
 
+	# Crop the hand-painted bridge strip from the GameArt sheet.
+	# The 10px inset aligns its stone cap with the invisible collision surface.
+	var terrain_atlas := AtlasTexture.new()
+	terrain_atlas.atlas = GAMEART_PLATFORM_TEXTURE
+	if is_main_ground:
+		terrain_atlas.region = Rect2(0.0, 430.0, 1024.0, 160.0)
+	else:
+		terrain_atlas.region = Rect2(256.0, 430.0, 256.0, 160.0)
+
 	var surface := TextureRect.new()
 	surface.name = "StonePlatformTexture"
+	surface.texture = terrain_atlas
 	if is_main_ground:
-		surface.texture = MAIN_GROUND_TEXTURE
-		# Align the irregular painted rim exactly with the continuous invisible collider.
-		surface.position = Vector2(-w * 0.5, -h * 0.5 - 32.0)
-		surface.size = Vector2(w, h + 32.0)
+		surface.position = Vector2(-w * 0.5, -h * 0.5 - 12.0)
+		surface.size = Vector2(w, 140.0)
 		surface.stretch_mode = TextureRect.STRETCH_TILE
 	else:
-		surface.texture = FLOATING_LEDGE_TEXTURE
-		# The painted rock lip overhangs the narrower one-way collision box.
-		surface.position = Vector2(-w * 0.5 - 9.0, -47.0)
-		surface.size = Vector2(w + 18.0, 94.0)
+		surface.position = Vector2(-w * 0.5 - 4.0, -22.0)
+		surface.size = Vector2(w + 8.0, 140.0)
 		surface.stretch_mode = TextureRect.STRETCH_SCALE
 	surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	surface.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	surface.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	surface.material = _build_terrain_key_material()
 	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if required_phase == 1:
-		surface.modulate = Color(0.78, 0.86, 1.0, 1.0)
+		surface.modulate = Color(0.82, 0.88, 1.0, 1.0)
 	elif required_phase == 0:
-		surface.modulate = Color(1.0, 0.98, 0.91, 1.0)
+		surface.modulate = Color(1.0, 0.99, 0.93, 1.0)
 	else:
 		surface.modulate = Color.WHITE
 	body.add_child(surface)
 	add_child(body)
+
+func _build_terrain_key_material() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float hi = max(max(c.r, c.g), c.b);
+	float lo = min(min(c.r, c.g), c.b);
+	float chroma = hi - lo;
+	// Remove only the neutral-white GameArt canvas, not the warm stone or gold.
+	if (lo > 0.91 && chroma < 0.10) {
+		c.a = 0.0;
+	}
+	COLOR = c;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	return material
 
 func _build_world_props() -> void:
 	# Natural painted architecture replaces the old hand-drawn columns and triangles.
@@ -645,12 +672,30 @@ func _on_shard_collected() -> void:
 	_update_objective()
 
 func _check_enemy_contact() -> void:
+	if not is_instance_valid(player):
+		return
+	var previous_feet_y := player.previous_physics_position.y
+	var current_feet_y := player.global_position.y
+	var descending := current_feet_y > previous_feet_y + 0.5 and player.velocity.y > 0.0
+
 	for enemy in enemies:
-		if is_instance_valid(enemy) and enemy.active and enemy.phase == phase:
-			var horizontal_gap := absf(player.global_position.x - enemy.global_position.x)
-			var vertical_gap := absf(player.global_position.y - enemy.global_position.y)
-			if horizontal_gap < 48.0 and vertical_gap < 108.0:
-				player.take_damage(1)
+		if not is_instance_valid(enemy) or not enemy.active or enemy.phase != phase:
+			continue
+		var horizontal_gap := absf(player.global_position.x - enemy.global_position.x)
+		var stomp_plane := enemy.stomp_surface_y()
+		var crossed_enemy_top := not player.is_flying_mode and descending and horizontal_gap < 46.0 and previous_feet_y <= stomp_plane and current_feet_y >= stomp_plane and current_feet_y <= stomp_plane + 34.0
+		if crossed_enemy_top:
+			if enemy.defeat_by_stomp():
+				player.velocity.y = -390.0
+				player.camera_trauma = maxf(player.camera_trauma, 0.22)
+				player.landing_timer = 0.15
+				_show_message("ضربهٔ فرود موفق بود؛ پژواک سایه فروپاشید.")
+			return
+
+		var vertical_gap := absf(player.global_position.y - enemy.global_position.y)
+		if horizontal_gap < 48.0 and vertical_gap < 92.0:
+			player.take_damage(1)
+			return
 
 func _on_player_hurt() -> void:
 	_update_hud()

@@ -7,7 +7,7 @@ signal player_hurt
 signal character_switched(character_name: String)
 
 const CharacterArt = preload("res://scripts/character_art.gd")
-const WALK_SPEED := 292.0
+const WALK_SPEED := 278.0
 const FLIGHT_SPEED := 278.0
 const JUMP_VELOCITY := -710.0
 const GRAVITY := 1480.0
@@ -36,8 +36,10 @@ var switch_cooldown: float = 0.0
 var is_flying_mode: bool = false
 var body_shape: CollisionShape2D
 var capsule: CapsuleShape2D
+var previous_physics_position: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
+	previous_physics_position = global_position
 	collision_layer = 1
 	collision_mask = 1
 	floor_snap_length = 14.0
@@ -92,6 +94,7 @@ func _process(delta: float) -> void:
 		camera.offset = camera.offset.lerp(target_offset, 1.0 - exp(-delta * 8.0))
 
 func _physics_process(delta: float) -> void:
+	previous_physics_position = global_position
 	landing_timer = maxf(0.0, landing_timer - delta)
 	pulse_timer = maxf(0.0, pulse_timer - delta)
 	pulse_visual_timer = maxf(0.0, pulse_visual_timer - delta)
@@ -113,8 +116,8 @@ func _physics_process(delta: float) -> void:
 		facing = 1 if axis > 0.0 else -1
 	var on_floor_before_move := is_on_floor()
 	var horizontal_speed := FLIGHT_SPEED if is_flying_mode else WALK_SPEED
-	var acceleration := 1700.0 if is_flying_mode else (2350.0 if on_floor_before_move else 1250.0)
-	var deceleration := 2100.0 if on_floor_before_move else 800.0
+	var acceleration := 1550.0 if is_flying_mode else (1880.0 if on_floor_before_move else 980.0)
+	var deceleration := 2250.0 if on_floor_before_move else 950.0
 	var target_x := axis * horizontal_speed
 	velocity.x = move_toward(velocity.x, target_x, (acceleration if absf(axis) > 0.08 else deceleration) * delta)
 

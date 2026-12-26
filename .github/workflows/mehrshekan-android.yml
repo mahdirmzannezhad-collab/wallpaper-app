@@ -80,8 +80,11 @@ jobs:
           test -s mehrshekan/scenes/main.tscn
           test -s mehrshekan/assets/backgrounds/azarkuh_ruins_panorama.svg
           test -s mehrshekan/scripts/main.gd
-          test -s mehrshekan/assets/tiles/azarkuh_main_ground.svg
+          test -s mehrshekan/assets/tiles/azarkuh_gameart_platform.png
           test -s mehrshekan/assets/tiles/azarkuh_floating_ledge.svg
+          test -s mehrshekan/assets/characters/aatrin_run_gameart.png
+          test -s mehrshekan/assets/characters/tarme_gameart_wings.png
+          test -s mehrshekan/assets/enemies/memory_wraith_gameart.png
           test -s mehrshekan/scripts/player.gd
           test -s mehrshekan/export_presets.cfg
           test -s mehrshekan/tests/smoke_test.gd

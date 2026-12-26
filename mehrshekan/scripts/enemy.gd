@@ -4,9 +4,9 @@ class_name MehrshekanEnemy
 signal defeated(points: int)
 
 const GRAVITY := 1540.0
-const WRAITH_ATLAS: Texture2D = preload("res://assets/enemies/memory_wraith_hq_atlas.jpg")
+const WRAITH_ATLAS: Texture2D = preload("res://assets/enemies/memory_wraith_gameart.png")
 
-var stability: int = 2
+var stability: int = 1
 var phase: int = 0
 var patrol_left: float = 0.0
 var patrol_right: float = 0.0
@@ -41,11 +41,11 @@ func _ready() -> void:
 func _build_visual() -> void:
 	_sprite = AnimatedSprite2D.new()
 	_sprite.name = "WraithSprite"
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.centered = true
 	_sprite.position = Vector2.ZERO
 	_sprite.offset = Vector2(0.0, -158.0)
-	_sprite.scale = Vector2(0.31, 0.31)
+	_sprite.scale = Vector2(0.44, 0.44)
 	_sprite.sprite_frames = SpriteFrames.new()
 	_sprite.sprite_frames.remove_animation("default")
 	_add_sprite_animation("hover", [0, 1, 2, 1], 10.0, true)
@@ -66,7 +66,7 @@ void fragment() {
 	float luminance = dot(c.rgb, vec3(0.299, 0.587, 0.114));
 	// Remove neutral atlas-card pixels including pure white and near-white edges.
 	// Saturated violet/teal creature pixels are left intact.
-	if (saturation < 0.24 && luminance > 0.10) {
+	if (lo > 0.92 && saturation < 0.09) {
 		c.a = 0.0;
 	}
 	COLOR = c;
@@ -168,17 +168,29 @@ func set_phase_active(value: bool) -> void:
 	if not value:
 		velocity = Vector2.ZERO
 
+func stomp_surface_y() -> float:
+	# Reachable top-contact plane for Aatrin's standard jump.
+	return global_position.y - 120.0
+
+func defeat_by_stomp() -> bool:
+	if not active or dying:
+		return false
+	stability = 0
+	dying = true
+	active = false
+	set_deferred("collision_layer", 0)
+	set_deferred("collision_mask", 0)
+	_set_animation("dissolve")
+	defeated.emit(150)
+	return true
+
 func absorb_pulse(strength: int = 1) -> void:
+	# A pulse interrupts and pushes the Wraith back; only a downward stomp defeats it.
 	if not active or dying:
 		return
-	stability -= strength
-	hit_flash = 0.19
-	velocity.x = -float(direction) * 105.0
-	attack_cooldown = maxf(attack_cooldown, 0.35)
-	if stability <= 0:
-		dying = true
-		active = false
-		set_deferred("collision_layer", 0)
-		set_deferred("collision_mask", 0)
-		_set_animation("dissolve")
-		defeated.emit(100)
+	hit_flash = 0.22
+	charge_timer = 0.0
+	dash_timer = 0.0
+	velocity.x = -float(direction) * (105.0 + float(strength) * 8.0)
+	attack_cooldown = maxf(attack_cooldown, 0.80)
+	_set_animation("hover")

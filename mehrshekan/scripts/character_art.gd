@@ -4,9 +4,9 @@ class_name MehrshekanCharacterArt
 enum Character { AATRIN, RASTA, MAHDOKHT, VARDAN, TARME }
 
 const AATRIN_ATLAS: Texture2D = preload("res://assets/characters/aatrin_hq_atlas.webp")
-const AATRIN_RUN_ATLAS: Texture2D = preload("res://assets/characters/aatrin_hq_atlas.webp")
+const AATRIN_RUN_ATLAS: Texture2D = preload("res://assets/characters/aatrin_run_gameart.png")
 const RASTA_ATLAS: Texture2D = preload("res://assets/characters/rasta_portrait.jpg")
-const TARME_ATLAS: Texture2D = preload("res://assets/characters/tarme_hq_atlas.webp")
+const TARME_ATLAS: Texture2D = preload("res://assets/characters/tarme_gameart_wings.png")
 const STORY_NPC_ATLAS: Texture2D = preload("res://assets/characters/story_npcs_hq.webp")
 
 var character_id: int = Character.AATRIN
@@ -165,7 +165,7 @@ func _build_frames() -> SpriteFrames:
 		Character.AATRIN:
 			_add_animation(frames, "idle", AATRIN_ATLAS, [_aatrin_region(0), _aatrin_region(1), _aatrin_region(2), _aatrin_region(3)], 4.0)
 			_add_animation(frames, "talk", AATRIN_ATLAS, [_aatrin_region(0), _aatrin_region(1), _aatrin_region(2), _aatrin_region(1)], 5.5)
-			_add_animation(frames, "run", AATRIN_RUN_ATLAS, [_aatrin_region(4), _aatrin_region(5), _aatrin_region(6), _aatrin_region(7)], 13.0)
+			_add_animation(frames, "run", AATRIN_RUN_ATLAS, [_aatrin_run_region(0), _aatrin_run_region(1), _aatrin_run_region(2), _aatrin_run_region(3), _aatrin_run_region(4), _aatrin_run_region(5), _aatrin_run_region(6), _aatrin_run_region(7)], 13.0)
 			_add_animation(frames, "jump", AATRIN_ATLAS, [_aatrin_region(8)], 1.0)
 			_add_animation(frames, "fall", AATRIN_ATLAS, [_aatrin_region(9)], 1.0)
 			_add_animation(frames, "land", AATRIN_ATLAS, [_aatrin_region(10)], 1.0)
@@ -183,9 +183,9 @@ func _build_frames() -> SpriteFrames:
 			for anim_name in ["idle", "talk", "run", "jump", "fall", "land", "cast", "hurt", "attack", "thought"]:
 				_add_animation(frames, anim_name, STORY_NPC_ATLAS, [npc_region], 1.0)
 		Character.TARME:
-			_add_animation(frames, "idle", TARME_ATLAS, [_tarme_region(0), _tarme_region(1), _tarme_region(2), _tarme_region(3), _tarme_region(2), _tarme_region(1)], 14.0)
+			_add_animation(frames, "idle", TARME_ATLAS, [_tarme_region(0), _tarme_region(1), _tarme_region(2), _tarme_region(3), _tarme_region(4), _tarme_region(5), _tarme_region(6), _tarme_region(7)], 13.0)
 			_add_animation(frames, "talk", TARME_ATLAS, [_tarme_region(1), _tarme_region(2), _tarme_region(3), _tarme_region(2)], 8.0)
-			_add_animation(frames, "run", TARME_ATLAS, [_tarme_region(0), _tarme_region(1), _tarme_region(2), _tarme_region(3), _tarme_region(2), _tarme_region(1)], 16.0)
+			_add_animation(frames, "run", TARME_ATLAS, [_tarme_region(0), _tarme_region(1), _tarme_region(2), _tarme_region(3), _tarme_region(4), _tarme_region(5), _tarme_region(6), _tarme_region(7)], 15.0)
 			_add_animation(frames, "jump", TARME_ATLAS, [_tarme_region(0)], 1.0)
 			_add_animation(frames, "fall", TARME_ATLAS, [_tarme_region(3)], 1.0)
 			_add_animation(frames, "land", TARME_ATLAS, [_tarme_region(4)], 1.0)
@@ -209,24 +209,44 @@ func _add_animation(frames: SpriteFrames, animation_name: String, texture: Textu
 func _aatrin_region(index: int) -> Rect2:
 	return Rect2(float(index % 4) * 392.0, float(int(index / 4)) * 392.0, 392.0, 392.0)
 
+func _aatrin_run_region(index: int) -> Rect2:
+	return Rect2(float(index % 4) * 256.0, float(int(index / 4)) * 512.0, 256.0, 512.0)
+
 func _tarme_region(index: int) -> Rect2:
-	return Rect2(float(index % 4) * 392.0, float(int(index / 4)) * 392.0, 392.0, 392.0)
+	return Rect2(float(index % 4) * 256.0, float(int(index / 4)) * 512.0, 256.0, 512.0)
 
 func _key_mode() -> int:
 	if character_id == Character.RASTA:
 		return 1
+	if character_id == Character.AATRIN or character_id == Character.TARME:
+		return 2
 	return 0
 
 func _build_key_material(mode: int) -> ShaderMaterial:
 	var shader := Shader.new()
-	shader.code = """
+	if mode == 1:
+		shader.code = """
 shader_type canvas_item;
 void fragment() {
-	vec4 texel = texture(TEXTURE, UV);
-	if (texel.r > 0.56 && texel.b > 0.22 && texel.g < 0.19 && texel.r - texel.g > 0.42 && texel.b - texel.g > 0.22) {
-		texel.a = 0.0;
+	vec4 c = texture(TEXTURE, UV);
+	if (c.r > 0.56 && c.b > 0.22 && c.g < 0.19 && c.r - c.g > 0.42 && c.b - c.g > 0.22) {
+		c.a = 0.0;
 	}
-	COLOR = texel;
+	COLOR = c;
+}
+"""
+	else:
+		shader.code = """
+shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float hi = max(max(c.r, c.g), c.b);
+	float lo = min(min(c.r, c.g), c.b);
+	float chroma = hi - lo;
+	if (lo > 0.92 && chroma < 0.09) {
+		c.a = 0.0;
+	}
+	COLOR = c;
 }
 """
 	var material := ShaderMaterial.new()
