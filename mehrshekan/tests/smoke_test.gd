@@ -463,7 +463,7 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: Wraith sprite animation is missing.")
 		quit(1)
 		return
-	var pulse_origin_a := aatrin_wraith.global_position - Vector2(56.0, 0.0)
+	var pulse_origin_a: Vector2 = aatrin_wraith.global_position - Vector2(56.0, 0.0)
 	player.emit_signal("pulse_requested", pulse_origin_a, 1, 0)
 	if int(aatrin_wraith.get("stability")) != 2 or not bool(aatrin_wraith.get("active")):
 		push_error("Smoke test failed: Aatrin's first pulse did not remove one hit point.")
@@ -487,7 +487,7 @@ func _run_smoke_test() -> void:
 		player.call("switch_character")
 	var tarme_wraith = enemy_list[1]
 	tarme_wraith.global_position = Vector2(1125.0, 680.0)
-	var pulse_origin_t := tarme_wraith.global_position - Vector2(56.0, 0.0)
+	var pulse_origin_t: Vector2 = tarme_wraith.global_position - Vector2(56.0, 0.0)
 	player.emit_signal("pulse_requested", pulse_origin_t, 1, 1)
 	if int(tarme_wraith.get("stability")) != 2 or not bool(tarme_wraith.get("active")):
 		push_error("Smoke test failed: Tarme's first pulse did not remove one hit point.")
