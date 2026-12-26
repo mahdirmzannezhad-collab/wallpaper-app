@@ -228,7 +228,7 @@ func _update_background_tint() -> void:
 func _build_level() -> void:
 	# One continuous collision floor guarantees a safe route from spawn to the chapter gate.
 	# The upper ledges are optional exploration routes, never mandatory ground.
-	_add_platform(2000.0, 760.0, 4220.0, 190.0, -1, Color.WHITE)
+	_add_platform(2000.0, 713.0, 4220.0, 96.0, -1, Color.WHITE)
 
 	_add_platform(320, 590, 150, 24, 0, Color.WHITE)
 	_add_platform(560, 545, 170, 24, 0, Color.WHITE)
@@ -245,12 +245,12 @@ func _build_level() -> void:
 	_add_platform(3540, 565, 180, 24, 0, Color.WHITE)
 	_add_platform(3820, 535, 170, 24, 0, Color.WHITE)
 
-	_add_enemy(Vector2(520, 610), 0, 445, 625)
-	_add_enemy(Vector2(1125, 610), 1, 1030, 1210)
-	_add_enemy(Vector2(1730, 610), 0, 1640, 1810)
-	_add_enemy(Vector2(2270, 610), 1, 2190, 2350)
-	_add_enemy(Vector2(2820, 610), 0, 2740, 2925)
-	_add_enemy(Vector2(3420, 610), 1, 3320, 3520)
+	_add_enemy(Vector2(520, 550), 0, 445, 625)
+	_add_enemy(Vector2(1125, 550), 1, 1030, 1210)
+	_add_enemy(Vector2(1730, 550), 0, 1640, 1810)
+	_add_enemy(Vector2(2270, 550), 1, 2190, 2350)
+	_add_enemy(Vector2(2820, 550), 0, 2740, 2925)
+	_add_enemy(Vector2(3420, 550), 1, 3320, 3520)
 
 	# The first echo is reachable with Aatrin's jump; later echoes reward flight and phase switching.
 	_add_shard(Vector2(520, 525), 0)
@@ -393,7 +393,7 @@ func _build_story_npc() -> void:
 	mahdokht_npc.call("set_motion", "idle")
 	mahdokht_npc.call("set_expression", "worried")
 	mahdokht_npc.position = Vector2(1450, 665)
-	mahdokht_npc.scale = Vector2(0.36, 0.36)
+	mahdokht_npc.scale = Vector2(0.66, 0.66)
 	mahdokht_npc.z_index = 2
 	add_child(mahdokht_npc)
 	vardan_npc = CharacterArt.new()
@@ -402,7 +402,7 @@ func _build_story_npc() -> void:
 	vardan_npc.call("set_motion", "idle")
 	vardan_npc.call("set_expression", "worried")
 	vardan_npc.position = Vector2(3540, 665)
-	vardan_npc.scale = Vector2(0.40, 0.40)
+	vardan_npc.scale = Vector2(0.68, 0.68)
 	vardan_npc.z_index = 2
 	vardan_npc.visible = false
 	add_child(vardan_npc)
@@ -647,7 +647,9 @@ func _on_shard_collected() -> void:
 func _check_enemy_contact() -> void:
 	for enemy in enemies:
 		if is_instance_valid(enemy) and enemy.active and enemy.phase == phase:
-			if player.global_position.distance_to(enemy.global_position) < 39.0:
+			var horizontal_gap := absf(player.global_position.x - enemy.global_position.x)
+			var vertical_gap := absf(player.global_position.y - enemy.global_position.y)
+			if horizontal_gap < 48.0 and vertical_gap < 108.0:
 				player.take_damage(1)
 
 func _on_player_hurt() -> void:

@@ -126,7 +126,7 @@ func _rebuild_visual() -> void:
 
 	_animated = AnimatedSprite2D.new()
 	_animated.name = "CharacterSprite"
-	_animated.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_animated.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_animated.sprite_frames = _build_frames()
 	_animated.centered = true
 	_animated.flip_h = facing < 0
@@ -150,6 +150,8 @@ func _rebuild_visual() -> void:
 
 	_animated.scale = _base_scale
 	_animated.offset = _base_offset
+	if character_id == Character.TARME:
+		_animated.speed_scale = 1.25
 	add_child(_animated)
 	_refresh_animation()
 	set_expression(expression)
@@ -181,9 +183,9 @@ func _build_frames() -> SpriteFrames:
 			for anim_name in ["idle", "talk", "run", "jump", "fall", "land", "cast", "hurt", "attack", "thought"]:
 				_add_animation(frames, anim_name, STORY_NPC_ATLAS, [npc_region], 1.0)
 		Character.TARME:
-			_add_animation(frames, "idle", TARME_ATLAS, [_tarme_region(0), _tarme_region(1), _tarme_region(2), _tarme_region(3)], 10.0)
+			_add_animation(frames, "idle", TARME_ATLAS, [_tarme_region(0), _tarme_region(1), _tarme_region(2), _tarme_region(3), _tarme_region(2), _tarme_region(1)], 14.0)
 			_add_animation(frames, "talk", TARME_ATLAS, [_tarme_region(1), _tarme_region(2), _tarme_region(3), _tarme_region(2)], 8.0)
-			_add_animation(frames, "run", TARME_ATLAS, [_tarme_region(0), _tarme_region(1), _tarme_region(2), _tarme_region(3)], 12.0)
+			_add_animation(frames, "run", TARME_ATLAS, [_tarme_region(0), _tarme_region(1), _tarme_region(2), _tarme_region(3), _tarme_region(2), _tarme_region(1)], 16.0)
 			_add_animation(frames, "jump", TARME_ATLAS, [_tarme_region(0)], 1.0)
 			_add_animation(frames, "fall", TARME_ATLAS, [_tarme_region(3)], 1.0)
 			_add_animation(frames, "land", TARME_ATLAS, [_tarme_region(4)], 1.0)

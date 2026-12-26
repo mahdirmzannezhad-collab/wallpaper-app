@@ -23,27 +23,29 @@ var attack_cooldown: float = 0.0
 var _clock: float = 0.0
 var _sprite: AnimatedSprite2D
 var _animation_state: String = ""
+var _home_y: float = 550.0
 
 func _ready() -> void:
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 0
 	var body := CollisionShape2D.new()
 	var shape := CapsuleShape2D.new()
 	shape.radius = 16.0
-	shape.height = 44.0
+	shape.height = 56.0
 	body.shape = shape
-	body.position.y = -22.0
+	body.position.y = -28.0
 	add_child(body)
+	_home_y = position.y
 	_build_visual()
 
 func _build_visual() -> void:
 	_sprite = AnimatedSprite2D.new()
 	_sprite.name = "WraithSprite"
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_sprite.centered = true
 	_sprite.position = Vector2.ZERO
-	_sprite.offset = Vector2(0.0, -148.0)
-	_sprite.scale = Vector2(0.20, 0.20)
+	_sprite.offset = Vector2(0.0, -158.0)
+	_sprite.scale = Vector2(0.31, 0.31)
 	_sprite.sprite_frames = SpriteFrames.new()
 	_sprite.sprite_frames.remove_animation("default")
 	_add_sprite_animation("hover", [0, 1, 2, 1], 10.0, true)
@@ -62,9 +64,9 @@ void fragment() {
 	float lo = min(min(c.r, c.g), c.b);
 	float saturation = hi - lo;
 	float luminance = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-	// The source atlas has a pale neutral backdrop and dotted cell guides.
-	// The saturated violet/teal creature remains untouched.
-	if (saturation < 0.14 && luminance > 0.13 && luminance < 0.96) {
+	// Remove neutral atlas-card pixels including pure white and near-white edges.
+	// Saturated violet/teal creature pixels are left intact.
+	if (saturation < 0.24 && luminance > 0.10) {
 		c.a = 0.0;
 	}
 	COLOR = c;
@@ -149,10 +151,11 @@ func _physics_process(delta: float) -> void:
 		velocity.x = float(direction) * speed
 		_set_animation("hover")
 
-	if not is_on_floor():
-		velocity.y += GRAVITY * delta
-	else:
-		velocity.y = 0.0
+	# Wraiths hover over the route instead of standing on the platform.
+	var hover_target := _home_y + sin(_clock * 2.8 + float(int(global_position.x)) * 0.006) * 13.0
+	if dash_timer > 0.0 and is_instance_valid(target):
+		hover_target = lerpf(hover_target, target.global_position.y - 48.0, 0.40)
+	velocity.y = move_toward(velocity.y, clampf((hover_target - global_position.y) * 4.8, -150.0, 150.0), 620.0 * delta)
 	move_and_slide()
 	if is_instance_valid(_sprite):
 		_sprite.flip_h = direction > 0

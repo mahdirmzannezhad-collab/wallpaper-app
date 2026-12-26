@@ -23,7 +23,7 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 	if not ResourceLoader.exists("res://assets/icons/mehrshekan_icon.jpg") or not ResourceLoader.exists("res://assets/backgrounds/azarkuh_hq.jpg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_platform_strip.jpg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_main_ground.svg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_floating_ledge.svg") or not ResourceLoader.exists("res://assets/props/azarkuh_world_props.jpg") or not ResourceLoader.exists("res://assets/enemies/memory_wraith_hq_atlas.jpg") or not ResourceLoader.exists("res://assets/props/seal_shrine_sprite.jpg") or not ResourceLoader.exists("res://assets/collectibles/memory_blossom_sprite.jpg"):
-		push_error("Smoke test failed: required 0.10 art files are missing.")
+		push_error("Smoke test failed: required 0.11 art files are missing.")
 		quit(1)
 		return
 	var menu = game.get("main_menu")
@@ -157,7 +157,7 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 	var tarme_sprite = player.get_node_or_null("TarmeVisual/CharacterSprite")
-	if tarme_sprite == null or tarme_sprite.sprite_frames.get_frame_count("idle") != 4:
+	if tarme_sprite == null or tarme_sprite.sprite_frames.get_frame_count("idle") != 6:
 		push_error("Smoke test failed: Tarme HQ flight cycle is not wired.")
 		quit(1)
 		return
@@ -166,8 +166,12 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: Tarme sprite atlas cell dimensions do not match the imported art.")
 		quit(1)
 		return
-	if tarme_sprite.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST:
-		push_error("Smoke test failed: pixel-art sprites are not using crisp nearest filtering.")
+	if tarme_sprite.texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR or not tarme_sprite.is_playing() or tarme_sprite.speed_scale < 1.2:
+		push_error("Smoke test failed: Tarme wing animation is not actively playing at the intended smooth speed.")
+		quit(1)
+		return
+	if float(player.get_node("AatrinVisual").scale.x) < 0.50 or float(player.get_node("TarmeVisual").scale.x) < 0.90:
+		push_error("Smoke test failed: playable character sprites are still undersized.")
 		quit(1)
 		return
 	var npc = game.get("mahdokht_npc")
@@ -209,7 +213,7 @@ func _run_smoke_test() -> void:
 	var ground_left := main_ground.position.x - ground_shape.size.x * 0.5
 	var ground_right := main_ground.position.x + ground_shape.size.x * 0.5
 	var ground_top := main_ground.position.y - ground_shape.size.y * 0.5
-	if ground_shape.size.x < 4200.0 or ground_left > 0.0 or ground_right < 3680.0 or absf(ground_top - 665.0) > 1.0:
+	if ground_shape.size.x < 4200.0 or ground_shape.size.y > 110.0 or ground_left > 0.0 or ground_right < 3680.0 or absf(ground_top - 665.0) > 1.0:
 		push_error("Smoke test failed: continuous ground does not cover the full chapter route.")
 		quit(1)
 		return
@@ -265,6 +269,14 @@ func _run_smoke_test() -> void:
 	var test_wraith = initial_enemies[0].get_node_or_null("WraithSprite")
 	if test_wraith == null or test_wraith.sprite_frames.get_frame_count("hover") != 4 or test_wraith.sprite_frames.get_frame_count("charge") != 4 or test_wraith.sprite_frames.get_frame_count("dissolve") != 4:
 		push_error("Smoke test failed: enemy action and dissolve animations are not wired.")
+		quit(1)
+		return
+	if test_wraith.material == null or not test_wraith.material is ShaderMaterial or (test_wraith.material as ShaderMaterial).shader.code.find("luminance < 0.96") != -1:
+		push_error("Smoke test failed: the white-card transparency repair is missing.")
+		quit(1)
+		return
+	if float(test_wraith.scale.x) < 0.29 or int(initial_enemies[0].collision_mask) != 0:
+		push_error("Smoke test failed: wraith sprite is undersized or still uses ground collision.")
 		quit(1)
 		return
 

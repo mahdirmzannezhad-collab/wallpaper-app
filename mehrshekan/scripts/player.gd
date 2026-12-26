@@ -54,14 +54,14 @@ func _ready() -> void:
 	visual = CharacterArt.new()
 	visual.name = "AatrinVisual"
 	visual.call("set_character", CharacterArt.Character.AATRIN)
-	visual.scale = Vector2(0.39, 0.39)
+	visual.scale = Vector2(0.56, 0.56)
 	visual.position = Vector2(0.0, 1.0)
 	add_child(visual)
 
 	companion = CharacterArt.new()
 	companion.name = "TarmeVisual"
 	companion.call("set_character", CharacterArt.Character.TARME)
-	companion.scale = Vector2(0.38, 0.38)
+	companion.scale = Vector2(0.96, 0.96)
 	companion.position = Vector2(-facing * 45.0, -76.0)
 	companion.z_index = 3
 	add_child(companion)
@@ -167,7 +167,7 @@ func switch_character() -> void:
 	is_flying_mode = not is_flying_mode
 	if is_flying_mode:
 		visual.call("set_character", CharacterArt.Character.TARME)
-		visual.scale = Vector2(0.38, 0.38)
+		visual.scale = Vector2(0.96, 0.96)
 		visual.position = Vector2(0.0, -6.0)
 		companion.visible = false
 		capsule.radius = 14.0
@@ -179,7 +179,7 @@ func switch_character() -> void:
 		character_switched.emit("ترمه")
 	else:
 		visual.call("set_character", CharacterArt.Character.AATRIN)
-		visual.scale = Vector2(0.39, 0.39)
+		visual.scale = Vector2(0.56, 0.56)
 		visual.position = Vector2(0.0, 1.0)
 		companion.visible = true
 		capsule.radius = 17.0
