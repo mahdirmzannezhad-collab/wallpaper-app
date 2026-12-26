@@ -11,8 +11,7 @@ const MainMenuScript = preload("res://scripts/main_menu.gd")
 const CharacterArt = preload("res://scripts/character_art.gd")
 const AZARKUH_BACKGROUND: Texture2D = preload("res://assets/backgrounds/azarkuh_hq.jpg")
 const PLATFORM_ATLAS: Texture2D = preload("res://assets/tiles/azarkuh_platform_strip.jpg")
-const GAMEART_PLATFORM_TEXTURE: Texture2D = preload("res://assets/tiles/azarkuh_gameart_platform.png")
-const FLOATING_LEDGE_TEXTURE: Texture2D = preload("res://assets/tiles/azarkuh_floating_ledge.svg")
+const MAIN_GROUND_TEXTURE: Texture2D = preload("res://assets/tiles/azarkuh_ground_flat.svg")
 const WORLD_PROPS_ATLAS: Texture2D = preload("res://assets/props/azarkuh_world_props.jpg")
 
 const LEVEL_END := 3680.0
@@ -271,9 +270,9 @@ func _add_platform(x: float, y: float, w: float, h: float, required_phase: int, 
 	body.position = Vector2(x, y)
 	body.collision_layer = 1
 	body.collision_mask = 1
+	body.z_index = 0
 	body.add_to_group("phase_platforms")
 	body.set_meta("required_phase", required_phase)
-
 	var collision := CollisionShape2D.new()
 	collision.name = "GroundCollision" if is_main_ground else "CollisionShape2D"
 	var shape := RectangleShape2D.new()
@@ -282,64 +281,34 @@ func _add_platform(x: float, y: float, w: float, h: float, required_phase: int, 
 	collision.one_way_collision = not is_main_ground
 	collision.one_way_collision_margin = 10.0
 	body.add_child(collision)
-
 	if is_main_ground:
 		body.add_to_group("safe_ground_segments")
 		body.set_meta("safe_ground_width", w)
 		body.set_meta("safe_ground_top", y - h * 0.5)
-
-	# Crop the hand-painted bridge strip from the GameArt sheet.
-	# The 10px inset aligns its stone cap with the invisible collision surface.
-	var terrain_atlas := AtlasTexture.new()
-	terrain_atlas.atlas = GAMEART_PLATFORM_TEXTURE
-	if is_main_ground:
-		terrain_atlas.region = Rect2(0.0, 430.0, 1024.0, 160.0)
-	else:
-		terrain_atlas.region = Rect2(256.0, 430.0, 256.0, 160.0)
-
 	var surface := TextureRect.new()
 	surface.name = "StonePlatformTexture"
-	surface.texture = terrain_atlas
+	surface.texture = MAIN_GROUND_TEXTURE
+	surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	surface.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if is_main_ground:
-		surface.position = Vector2(-w * 0.5, -h * 0.5 - 12.0)
-		surface.size = Vector2(w, 140.0)
+		# The visual top edge and collision top align exactly.
+		surface.position = Vector2(-w * 0.5, -h * 0.5)
+		surface.size = Vector2(w, h)
 		surface.stretch_mode = TextureRect.STRETCH_TILE
 	else:
-		surface.position = Vector2(-w * 0.5 - 4.0, -22.0)
-		surface.size = Vector2(w + 8.0, 140.0)
+		# Raised ledges are short and clearly separate from the main floor.
+		surface.position = Vector2(-w * 0.5 - 3.0, -h * 0.5)
+		surface.size = Vector2(w + 6.0, 48.0)
 		surface.stretch_mode = TextureRect.STRETCH_SCALE
-	surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	surface.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	surface.material = _build_terrain_key_material()
-	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if required_phase == 1:
-		surface.modulate = Color(0.82, 0.88, 1.0, 1.0)
+		surface.modulate = Color(0.86, 0.88, 1.0, 1.0)
 	elif required_phase == 0:
-		surface.modulate = Color(1.0, 0.99, 0.93, 1.0)
+		surface.modulate = Color(1.0, 0.99, 0.94, 1.0)
 	else:
 		surface.modulate = Color.WHITE
 	body.add_child(surface)
 	add_child(body)
-
-func _build_terrain_key_material() -> ShaderMaterial:
-	var shader := Shader.new()
-	shader.code = """
-shader_type canvas_item;
-void fragment() {
-	vec4 c = texture(TEXTURE, UV);
-	float hi = max(max(c.r, c.g), c.b);
-	float lo = min(min(c.r, c.g), c.b);
-	float chroma = hi - lo;
-	// Remove only the neutral-white GameArt canvas, not the warm stone or gold.
-	if (lo > 0.91 && chroma < 0.10) {
-		c.a = 0.0;
-	}
-	COLOR = c;
-}
-"""
-	var material := ShaderMaterial.new()
-	material.shader = shader
-	return material
 
 func _build_world_props() -> void:
 	# Natural painted architecture replaces the old hand-drawn columns and triangles.
@@ -437,6 +406,7 @@ func _build_story_npc() -> void:
 func _add_enemy(pos: Vector2, enemy_phase: int, patrol_min: float, patrol_max: float) -> void:
 	var enemy := EnemySceneScript.new() as MehrshekanEnemy
 	enemy.position = pos
+	enemy.z_index = 3
 	enemy.phase = enemy_phase
 	enemy.patrol_left = patrol_min
 	enemy.patrol_right = patrol_max
@@ -620,7 +590,8 @@ func _on_player_pulse(origin: Vector2, facing: int, pulse_phase: int) -> void:
 			continue
 		var offset := enemy.global_position - origin
 		var forward_distance := offset.x * float(facing)
-		if forward_distance >= -24.0 and forward_distance <= 112.0 and absf(offset.y) < 78.0:
+		# Aatrin and Tarme share this pulse signal; each hit removes one point.
+		if forward_distance >= -30.0 and forward_distance <= 148.0 and absf(offset.y) < 110.0:
 			enemy.absorb_pulse(1)
 	_try_activate_seal_pylon(origin, pulse_phase)
 

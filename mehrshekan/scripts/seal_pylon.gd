@@ -14,6 +14,7 @@ var _shrine: Sprite2D
 var _base_y: float = -112.0
 
 func _ready() -> void:
+	z_index = 1
 	_build_shrine()
 	set_process(true)
 

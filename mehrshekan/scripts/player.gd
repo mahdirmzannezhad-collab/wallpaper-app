@@ -40,6 +40,7 @@ var previous_physics_position: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	previous_physics_position = global_position
+	z_index = 4
 	collision_layer = 1
 	collision_mask = 1
 	floor_snap_length = 14.0

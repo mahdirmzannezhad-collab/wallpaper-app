@@ -6,7 +6,7 @@ signal defeated(points: int)
 const GRAVITY := 1540.0
 const WRAITH_ATLAS: Texture2D = preload("res://assets/enemies/memory_wraith_gameart.png")
 
-var stability: int = 1
+var stability: int = 3
 var phase: int = 0
 var patrol_left: float = 0.0
 var patrol_right: float = 0.0
@@ -19,6 +19,7 @@ var dying: bool = false
 var death_timer: float = 0.0
 var charge_timer: float = 0.0
 var dash_timer: float = 0.0
+var stagger_timer: float = 0.0
 var attack_cooldown: float = 0.0
 var _clock: float = 0.0
 var _sprite: AnimatedSprite2D
@@ -26,6 +27,7 @@ var _animation_state: String = ""
 var _home_y: float = 550.0
 
 func _ready() -> void:
+	z_index = 3
 	collision_layer = 2
 	collision_mask = 0
 	var body := CollisionShape2D.new()
@@ -122,7 +124,11 @@ func _physics_process(delta: float) -> void:
 		target_dx = target.global_position.x - global_position.x
 		target_distance = global_position.distance_to(target.global_position)
 
-	if dash_timer > 0.0:
+	if stagger_timer > 0.0:
+		stagger_timer = maxf(0.0, stagger_timer - delta)
+		velocity.x = move_toward(velocity.x, 0.0, 720.0 * delta)
+		_set_animation("hover")
+	elif dash_timer > 0.0:
 		dash_timer = maxf(0.0, dash_timer - delta)
 		velocity.x = float(direction) * speed * 2.35
 		_set_animation("charge")
@@ -185,12 +191,23 @@ func defeat_by_stomp() -> bool:
 	return true
 
 func absorb_pulse(strength: int = 1) -> void:
-	# A pulse interrupts and pushes the Wraith back; only a downward stomp defeats it.
+	# Both playable characters share this three-hit pulse rule.
 	if not active or dying:
 		return
-	hit_flash = 0.22
+	stability = maxi(0, stability - maxi(1, strength))
+	hit_flash = 0.24
 	charge_timer = 0.0
 	dash_timer = 0.0
-	velocity.x = -float(direction) * (105.0 + float(strength) * 8.0)
-	attack_cooldown = maxf(attack_cooldown, 0.80)
-	_set_animation("hover")
+	stagger_timer = 0.16
+	velocity.x = -float(direction) * 48.0
+	attack_cooldown = maxf(attack_cooldown, 0.55)
+	if stability <= 0:
+		dying = true
+		active = false
+		set_deferred("collision_layer", 0)
+		set_deferred("collision_mask", 0)
+		stagger_timer = 0.0
+		_set_animation("dissolve")
+		defeated.emit(100)
+	else:
+		_set_animation("hover")
