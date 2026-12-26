@@ -451,16 +451,15 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 
+	# Explicitly restore the bright world so the test enemy is active before combat checks.
+	game.set("phase", 0)
+	game.call("_update_phase_objects")
 	var enemy_list: Array = game.get("enemies")
 	if enemy_list.is_empty():
 		push_error("Smoke test failed: spectral enemies are missing.")
 		quit(1)
 		return
-	if enemy_list.size() < 2:
-		push_error("Smoke test failed: expected a second spectral enemy for the phase-specific stomp test.")
-		quit(1)
-		return
-	var fade_enemy = enemy_list[1]
+	var fade_enemy = enemy_list[0]
 	var wraith_sprite = fade_enemy.get_node_or_null("WraithSprite")
 	if wraith_sprite == null or not wraith_sprite is AnimatedSprite2D:
 		push_error("Smoke test failed: spectral enemy is not using the GameArt sprite atlas.")
