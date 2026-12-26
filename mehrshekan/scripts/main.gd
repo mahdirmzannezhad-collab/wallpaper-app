@@ -278,6 +278,8 @@ func _add_platform(x: float, y: float, w: float, h: float, required_phase: int, 
 	collision.one_way_collision_margin = 12.0
 	body.add_child(collision)
 	body.set_meta("is_ground_segment", required_phase == -1 and w >= 900.0)
+	if required_phase == -1 and w >= 900.0:
+		body.add_to_group("safe_ground_segments")
 
 	var platform_atlas := AtlasTexture.new()
 	platform_atlas.atlas = PLATFORM_ATLAS

@@ -191,17 +191,20 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: ground platforms are not using the new stone tile art.")
 		quit(1)
 		return
-	var floor_intervals: Array = []
-	for platform in phase_platforms:
-		var collision = platform.get_node_or_null("CollisionShape2D")
-		if collision and collision.shape is RectangleShape2D and platform.position.y >= 700.0:
-			var width := (collision.shape as RectangleShape2D).size.x
-			if width >= 900.0:
-				floor_intervals.append([platform.position.x - width * 0.5, platform.position.x + width * 0.5])
-	if floor_intervals.size() < 4:
-		push_error("Smoke test failed: safe continuous ground segments are missing.")
+	var safe_ground_segments := game.get_tree().get_nodes_in_group("safe_ground_segments")
+	if safe_ground_segments.size() < 4:
+		push_error("Smoke test failed: expected four safe ground spans, found %d." % safe_ground_segments.size())
 		quit(1)
 		return
+	var floor_intervals: Array = []
+	for platform in safe_ground_segments:
+		var collision = platform.get_node_or_null("CollisionShape2D")
+		if collision == null or not collision.shape is RectangleShape2D:
+			push_error("Smoke test failed: a safe ground span has no rectangular collision surface.")
+			quit(1)
+			return
+		var width := (collision.shape as RectangleShape2D).size.x
+		floor_intervals.append([platform.position.x - width * 0.5, platform.position.x + width * 0.5])
 	floor_intervals.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	var floor_end := float(floor_intervals[0][1])
 	if float(floor_intervals[0][0]) > 0.0:
