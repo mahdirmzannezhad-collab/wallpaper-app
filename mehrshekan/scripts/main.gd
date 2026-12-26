@@ -363,6 +363,7 @@ void fragment() {
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	prop.material = material
+	prop.add_to_group("painted_environment_props")
 	add_child(prop)
 
 func _build_player() -> void:

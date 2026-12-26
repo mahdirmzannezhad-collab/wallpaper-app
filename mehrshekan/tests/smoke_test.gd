@@ -245,10 +245,7 @@ func _run_smoke_test() -> void:
 	player.global_position = Vector2(120.0, 630.0)
 	player.velocity = Vector2.ZERO
 
-	var prop_count := 0
-	for child in game.get_children():
-		if child.name.begins_with("AzarkuhProp_"):
-			prop_count += 1
+	var prop_count := game.get_tree().get_nodes_in_group("painted_environment_props").size()
 	if prop_count < 10:
 		push_error("Smoke test failed: painted environmental prop set is incomplete.")
 		quit(1)
