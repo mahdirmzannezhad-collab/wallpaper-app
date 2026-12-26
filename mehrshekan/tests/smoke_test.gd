@@ -47,6 +47,38 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 
+	await create_timer(0.72).timeout
+	var phone_rect: Rect2 = phone.get_global_rect()
+	var visible_rect: Rect2 = cinematic.get_viewport().get_visible_rect()
+	if not phone.visible or phone.modulate.a < 0.95:
+		push_error("Smoke test failed: dialogue phone panel did not become visible after its entrance.")
+		quit(1)
+		return
+	if phone_rect.position.x < 0.0 or phone_rect.end.x > visible_rect.size.x + 1.0:
+		push_error("Smoke test failed: dialogue phone panel is outside the visible landscape viewport.")
+		quit(1)
+		return
+	var first_bubble = chat_column.get_child(0) if chat_column.get_child_count() > 0 else null
+	if first_bubble == null:
+		push_error("Smoke test failed: opening message was not added to chat history.")
+		quit(1)
+		return
+	var bubble_panel: PanelContainer = null
+	for item in first_bubble.get_children():
+		if item is PanelContainer:
+			bubble_panel = item
+			break
+	if bubble_panel == null or bubble_panel.get_child_count() < 1:
+		push_error("Smoke test failed: opening message bubble panel is missing.")
+		quit(1)
+		return
+	var bubble_body = bubble_panel.get_child(0)
+	var first_text = bubble_body.get_child(1) if bubble_body.get_child_count() > 1 else null
+	if first_text == null or not first_text is Label or str(first_text.text).is_empty():
+		push_error("Smoke test failed: opening dialogue message text is missing.")
+		quit(1)
+		return
+
 	if chat_column.get_child_count() < 1:
 		push_error("Smoke test failed: opening message was not added to chat history.")
 		quit(1)

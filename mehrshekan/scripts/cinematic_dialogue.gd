@@ -48,11 +48,14 @@ func start_sequence(lines: Array) -> void:
 	_choice_buttons.clear()
 	_continue_button.disabled = false
 	_continue_button.text = "ادامه  ›"
-	_phone.position = Vector2(1320, 18)
+	var viewport_size := get_viewport_rect().size
+	var target_x := maxf(18.0, viewport_size.x - _phone.size.x - 38.0)
+	_phone.visible = true
+	_phone.position = Vector2(viewport_size.x + 32.0, 18.0)
 	_phone.modulate.a = 0.0
 	var intro_tween := create_tween()
 	intro_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	intro_tween.parallel().tween_property(_phone, "position:x", -558.0, 0.58)
+	intro_tween.parallel().tween_property(_phone, "position:x", target_x, 0.58)
 	intro_tween.parallel().tween_property(_phone, "modulate:a", 1.0, 0.44)
 	_advance_to_next_line()
 
@@ -150,9 +153,14 @@ func _build_interface() -> void:
 
 func _build_phone() -> void:
 	_phone = PanelContainer.new()
-	_phone.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_phone.position = Vector2(-558, 18)
-	_phone.size = Vector2(520, 684)
+	# Use top-left anchoring and an explicit viewport-space position. Mixing a top-right
+	# anchor with negative position offsets made the message panel disappear on Android.
+	_phone.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_phone.size = Vector2(520, minf(684.0, get_viewport_rect().size.y - 36.0))
+	_phone.position = Vector2(maxf(18.0, get_viewport_rect().size.x - _phone.size.x - 38.0), 18.0)
+	_phone.z_index = 20
+	_phone.visible = true
+	_phone.mouse_filter = Control.MOUSE_FILTER_STOP
 	var device_style := StyleBoxFlat.new()
 	device_style.bg_color = Color("#111923")
 	device_style.border_color = Color("#b58a55")
@@ -166,6 +174,8 @@ func _build_phone() -> void:
 	_root.add_child(_phone)
 
 	var inner := PanelContainer.new()
+	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inner.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var screen_style := StyleBoxFlat.new()
 	screen_style.bg_color = Color("#101a25")
 	screen_style.border_color = Color("#324454")
@@ -179,6 +189,8 @@ func _build_phone() -> void:
 	_phone.add_child(inner)
 
 	var phone_margin := MarginContainer.new()
+	phone_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	phone_margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	phone_margin.add_theme_constant_override("margin_left", 8)
 	phone_margin.add_theme_constant_override("margin_right", 8)
 	phone_margin.add_theme_constant_override("margin_top", 8)
@@ -186,6 +198,8 @@ func _build_phone() -> void:
 	inner.add_child(phone_margin)
 
 	var phone_box := VBoxContainer.new()
+	phone_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	phone_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	phone_box.add_theme_constant_override("separation", 7)
 	phone_margin.add_child(phone_box)
 
