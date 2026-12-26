@@ -10,6 +10,16 @@ func _run_smoke_test() -> void:
 	root.add_child(game)
 	await process_frame
 
+	var orientation := int(ProjectSettings.get_setting("display/window/handheld/orientation", -1))
+	var stretch_aspect := str(ProjectSettings.get_setting("display/window/stretch/aspect", ""))
+	if orientation != 0 or stretch_aspect != "expand":
+		push_error("Smoke test failed: Android landscape orientation or expanded viewport scaling is not configured.")
+		quit(1)
+		return
+	if not ResourceLoader.exists("res://assets/icons/mehrshekan_icon.jpg") or not ResourceLoader.exists("res://assets/backgrounds/azarkuh_hq.jpg"):
+		push_error("Smoke test failed: upgraded icon or high-resolution background is missing.")
+		quit(1)
+		return
 	var menu = game.get("main_menu")
 	if menu == null or not is_instance_valid(menu):
 		push_error("Smoke test failed: title menu was not created.")
@@ -78,6 +88,19 @@ func _run_smoke_test() -> void:
 	var hero_art = player.get_node_or_null("AatrinVisual/CharacterSprite") if player else null
 	if hero_art == null or not hero_art is AnimatedSprite2D:
 		push_error("Smoke test failed: Aatrin is not using the new animated sprite atlas.")
+		quit(1)
+		return
+	if hero_art.sprite_frames.get_frame_count("idle") != 4 or hero_art.sprite_frames.get_frame_count("run") != 4:
+		push_error("Smoke test failed: Aatrin HQ atlas is not wired to the four-frame idle/run loops.")
+		quit(1)
+		return
+	var tarme_sprite = player.get_node_or_null("TarmeVisual/CharacterSprite")
+	if tarme_sprite == null or tarme_sprite.sprite_frames.get_frame_count("idle") != 4:
+		push_error("Smoke test failed: Tarme HQ flight cycle is not wired.")
+		quit(1)
+		return
+	if tarme_sprite.texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR:
+		push_error("Smoke test failed: character sprites are not using linear filtering.")
 		quit(1)
 		return
 	var npc = game.get("mahdokht_npc")

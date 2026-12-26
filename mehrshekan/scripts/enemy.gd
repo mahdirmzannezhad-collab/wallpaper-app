@@ -35,7 +35,7 @@ func _ready() -> void:
 func _build_visual() -> void:
 	_sprite = AnimatedSprite2D.new()
 	_sprite.name = "WraithSprite"
-	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_sprite.position = Vector2.ZERO
 	_sprite.offset = Vector2(0.0, -166.0)
 	_sprite.scale = Vector2(0.16, 0.16)

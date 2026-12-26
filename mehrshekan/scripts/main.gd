@@ -9,7 +9,7 @@ const ChapterOneDialogue = preload("res://scripts/dialogue/chapter_one_intro.gd"
 const WorldAtmosphere = preload("res://scripts/world_atmosphere.gd")
 const MainMenuScript = preload("res://scripts/main_menu.gd")
 const CharacterArt = preload("res://scripts/character_art.gd")
-const AZARKUH_BACKGROUND: Texture2D = preload("res://assets/backgrounds/azarkuh_ruins_07.jpg")
+const AZARKUH_BACKGROUND: Texture2D = preload("res://assets/backgrounds/azarkuh_hq.jpg")
 
 const LEVEL_END := 3680.0
 const REQUIRED_SHARDS := 3
@@ -153,7 +153,7 @@ func _build_background() -> void:
 	background_layer.layer = -20
 	add_child(background_layer)
 	background_texture_rect = _make_background_strip()
-	background_texture_rect.position = Vector2(-210.0, -120.0)
+	background_texture_rect.position = Vector2(-210.0, _background_vertical_offset())
 	background_layer.add_child(background_texture_rect)
 	var background_shade := ColorRect.new()
 	background_shade.color = Color(0.012, 0.022, 0.041, 0.16)
@@ -170,19 +170,25 @@ func _make_background_strip() -> TextureRect:
 	var strip := TextureRect.new()
 	strip.texture = AZARKUH_BACKGROUND
 	strip.position = Vector2.ZERO
-	strip.size = Vector2(1700.0, 960.0)
+	var viewport_size := get_viewport_rect().size
+	strip.size = Vector2(viewport_size.x + 420.0, (viewport_size.x + 420.0) * 9.0 / 16.0)
 	strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	strip.stretch_mode = TextureRect.STRETCH_SCALE
-	strip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	strip.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return strip
+
+func _background_vertical_offset() -> float:
+	var viewport_size := get_viewport_rect().size
+	var image_height := (viewport_size.x + 420.0) * 9.0 / 16.0
+	return (viewport_size.y - image_height) * 0.5
 
 func _update_background_scroll() -> void:
 	if not is_instance_valid(background_texture_rect):
 		return
 	var world_x := player.global_position.x if is_instance_valid(player) else player_start.x
 	var travel := clampf(world_x - player_start.x, 0.0, LEVEL_END - player_start.x)
-	# One overscanned panorama avoids a visible repeat seam while drifting at 5.5% of player travel.
+	# Wide overscan plus a restrained camera drift fills expanded landscape viewports without exposed edges.
 	background_texture_rect.position.x = -210.0 - travel * 0.055
 
 func _update_background_tint() -> void:
@@ -577,7 +583,8 @@ func _build_hud() -> void:
 
 	var pause_button := Button.new()
 	pause_button.text = "Ⅱ"
-	pause_button.position = Vector2(1180, 18)
+	pause_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	pause_button.position = Vector2(-82, 18)
 	pause_button.size = Vector2(78, 62)
 	pause_button.add_theme_font_size_override("font_size", 26)
 	pause_button.pressed.connect(_toggle_pause)
@@ -585,7 +592,8 @@ func _build_hud() -> void:
 
 	var journal_button := Button.new()
 	journal_button.text = "دفتر"
-	journal_button.position = Vector2(1045, 18)
+	journal_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	journal_button.position = Vector2(-215, 18)
 	journal_button.size = Vector2(112, 62)
 	journal_button.add_theme_font_size_override("font_size", 18)
 	journal_button.pressed.connect(_toggle_journal)
@@ -628,8 +636,12 @@ func _build_hud() -> void:
 	journal_panel.visible = false
 
 	controls_root = HBoxContainer.new()
-	controls_root.position = Vector2(18, 585)
-	controls_root.size = Vector2(1240, 112)
+	controls_root.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	controls_root.offset_left = 18.0
+	controls_root.offset_top = -135.0
+	controls_root.offset_right = -18.0
+	controls_root.offset_bottom = -18.0
+	controls_root.custom_minimum_size = Vector2(0.0, 100.0)
 	controls_root.add_theme_constant_override("separation", 12)
 	root.add_child(controls_root)
 	var spacer := Control.new()

@@ -3,8 +3,8 @@ class_name MehrshekanMainMenu
 
 signal start_pressed
 
-const TitleSeal = preload("res://scripts/title_seal.gd")
-const GAME_BACKDROP: Texture2D = preload("res://assets/backgrounds/azarkuh_ruins_07.jpg")
+const GAME_BACKDROP: Texture2D = preload("res://assets/backgrounds/azarkuh_hq.jpg")
+const GAME_ICON: Texture2D = preload("res://assets/icons/mehrshekan_icon.jpg")
 
 var _root: Control
 var _buttons: Array[Button] = []
@@ -22,14 +22,16 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 	if _title:
-		_title.position.y = 92.0 + sin(_clock * 1.25) * 4.0
+		var pulse := 1.0 + sin(_clock * 1.25) * 0.005
+		_title.scale = Vector2(pulse, pulse)
 
 func _build_menu() -> void:
 	var background := TextureRect.new()
 	background.texture = GAME_BACKDROP
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background.stretch_mode = TextureRect.STRETCH_SCALE
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 
@@ -44,7 +46,8 @@ func _build_menu() -> void:
 	_root.add_child(shade)
 
 	var frame := PanelContainer.new()
-	frame.position = Vector2(335, 72)
+	frame.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	frame.position = Vector2(-305, -295)
 	frame.size = Vector2(610, 590)
 	var frame_style := StyleBoxFlat.new()
 	frame_style.bg_color = Color(0.022, 0.045, 0.067, 0.76)
@@ -67,8 +70,14 @@ func _build_menu() -> void:
 	emblem_slot.custom_minimum_size = Vector2(150, 150)
 	emblem_slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	stack.add_child(emblem_slot)
-	var emblem := TitleSeal.new()
-	emblem.position = Vector2(75, 75)
+	var emblem := TextureRect.new()
+	emblem.name = "LauncherEmblem"
+	emblem.texture = GAME_ICON
+	emblem.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblem.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	emblem_slot.add_child(emblem)
 
 	_title = Label.new()
@@ -118,7 +127,8 @@ func _build_menu() -> void:
 	stack.add_child(footer)
 
 	_info_panel = PanelContainer.new()
-	_info_panel.position = Vector2(955, 170)
+	_info_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_info_panel.position = Vector2(-302, -165)
 	_info_panel.size = Vector2(285, 330)
 	var info_style := StyleBoxFlat.new()
 	info_style.bg_color = Color(0.025, 0.055, 0.078, 0.94)
@@ -139,8 +149,9 @@ func _build_menu() -> void:
 	_info_panel.add_child(_info_label)
 
 	var build_tag := Label.new()
-	build_tag.position = Vector2(36, 675)
-	build_tag.text = "MEHRSHEKAN  •  PROTOTYPE 0.7  •  ARVAN ARCHIVE"
+	build_tag.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	build_tag.position = Vector2(36, -42)
+	build_tag.text = "MEHRSHEKAN  •  PROTOTYPE 0.8  •  ARVAN ARCHIVE"
 	build_tag.add_theme_font_size_override("font_size", 13)
 	build_tag.add_theme_color_override("font_color", Color(0.66, 0.74, 0.78, 0.65))
 	_root.add_child(build_tag)

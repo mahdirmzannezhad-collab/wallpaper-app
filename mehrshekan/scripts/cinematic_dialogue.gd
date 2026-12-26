@@ -52,7 +52,7 @@ func start_sequence(lines: Array) -> void:
 	_phone.modulate.a = 0.0
 	var intro_tween := create_tween()
 	intro_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	intro_tween.parallel().tween_property(_phone, "position:x", 722.0, 0.58)
+	intro_tween.parallel().tween_property(_phone, "position:x", -558.0, 0.58)
 	intro_tween.parallel().tween_property(_phone, "modulate:a", 1.0, 0.44)
 	_advance_to_next_line()
 
@@ -150,7 +150,8 @@ func _build_interface() -> void:
 
 func _build_phone() -> void:
 	_phone = PanelContainer.new()
-	_phone.position = Vector2(722, 18)
+	_phone.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_phone.position = Vector2(-558, 18)
 	_phone.size = Vector2(520, 684)
 	var device_style := StyleBoxFlat.new()
 	device_style.bg_color = Color("#111923")

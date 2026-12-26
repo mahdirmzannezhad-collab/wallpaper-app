@@ -1,4 +1,4 @@
-# Mehrshekan 0.7 — Visual Upgrade
+# Mehrshekan 0.8 — Visual Upgrade
 
 ## Art direction
 Chapter One now uses a unified Persian-fantasy pixel-art direction: deep navy stone, turquoise architectural accents, warm gold dusk light, and violet/cyan memory effects.
@@ -26,3 +26,15 @@ Chapter One now uses a unified Persian-fantasy pixel-art direction: deep navy st
 
 ## Validation
 The CI pipeline must pass Godot import, script parsing, headless startup, story smoke tests, sprite-atlas checks and Android export before this upgrade is marked build-ready. No physical-device test is implied by CI success alone.
+
+
+## 0.8 quality, animation and display
+- Android and handheld orientation are explicitly landscape.
+- Base viewport remains 1280×720, while stretch aspect is set to expand for wide landscape phones. This prevents a portrait-mode viewport from appearing as a small inset rectangle.
+- Touch controls and top-right HUD buttons are anchored to viewport edges.
+- Main menu card, information panel, footer and cinematic phone UI use responsive anchors.
+- Main-menu emblem and Android launcher icon use the new Mehrshekan seal artwork.
+- Aatrin, Tarme, Mahdokht and Vardan now use high-resolution painterly sprites.
+- Aatrin has four-frame idle/run loops. Tarme has a four-frame wing-beat loop. Motion changes use a short 110 ms crossfade.
+- New painterly art uses linear texture filtering; the game remains offline-capable.
+- Smoke tests verify landscape orientation, expanded viewport scaling, new icon/background files and hero/companion frame counts.
