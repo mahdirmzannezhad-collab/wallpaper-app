@@ -4,9 +4,9 @@ class_name MehrshekanCharacterArt
 enum Character { AATRIN, RASTA, MAHDOKHT, VARDAN, TARME }
 
 const AATRIN_ATLAS: Texture2D = preload("res://assets/characters/aatrin_hq_atlas.webp")
-const AATRIN_RUN_ATLAS: Texture2D = preload("res://assets/characters/aatrin_run_gameart.png")
+const AATRIN_RUN_ATLAS: Texture2D = preload("res://assets/characters/aatrin_hq_atlas.webp")
 const RASTA_ATLAS: Texture2D = preload("res://assets/characters/rasta_portrait.jpg")
-const TARME_ATLAS: Texture2D = preload("res://assets/characters/tarme_gameart_wings.png")
+const TARME_ATLAS: Texture2D = preload("res://assets/characters/tarme_hq_atlas.webp")
 const STORY_NPC_ATLAS: Texture2D = preload("res://assets/characters/story_npcs_hq.webp")
 
 var character_id: int = Character.AATRIN
@@ -145,7 +145,7 @@ func _rebuild_visual() -> void:
 			_base_scale = Vector2(0.55, 0.55)
 			_base_offset = Vector2(0.0, -420.0)
 		Character.TARME:
-			_base_scale = Vector2(0.38, 0.38)
+			_base_scale = Vector2(0.44, 0.44)
 			_base_offset = Vector2(0.0, -144.0)
 
 	_animated.scale = _base_scale
@@ -165,7 +165,7 @@ func _build_frames() -> SpriteFrames:
 		Character.AATRIN:
 			_add_animation(frames, "idle", AATRIN_ATLAS, [_aatrin_region(0), _aatrin_region(1), _aatrin_region(2), _aatrin_region(3)], 4.0)
 			_add_animation(frames, "talk", AATRIN_ATLAS, [_aatrin_region(0), _aatrin_region(1), _aatrin_region(2), _aatrin_region(1)], 5.5)
-			_add_animation(frames, "run", AATRIN_RUN_ATLAS, [_aatrin_run_region(0), _aatrin_run_region(1), _aatrin_run_region(2), _aatrin_run_region(3), _aatrin_run_region(4), _aatrin_run_region(5), _aatrin_run_region(6), _aatrin_run_region(7)], 13.0)
+			_add_animation(frames, "run", AATRIN_RUN_ATLAS, [_aatrin_region(4), _aatrin_region(5), _aatrin_region(6), _aatrin_region(7)], 13.5)
 			_add_animation(frames, "jump", AATRIN_ATLAS, [_aatrin_region(8)], 1.0)
 			_add_animation(frames, "fall", AATRIN_ATLAS, [_aatrin_region(9)], 1.0)
 			_add_animation(frames, "land", AATRIN_ATLAS, [_aatrin_region(10)], 1.0)
@@ -213,14 +213,11 @@ func _aatrin_run_region(index: int) -> Rect2:
 	return Rect2(float(index % 4) * 256.0, float(int(index / 4)) * 512.0, 256.0, 512.0)
 
 func _tarme_region(index: int) -> Rect2:
-	return Rect2(float(index % 4) * 256.0, float(int(index / 4)) * 512.0, 256.0, 512.0)
+	return Rect2(float(index % 4) * 392.0, float(int(index / 4)) * 392.0, 392.0, 392.0)
 
 func _key_mode() -> int:
-	if character_id == Character.RASTA:
-		return 1
-	if character_id == Character.AATRIN or character_id == Character.TARME:
-		return 2
-	return 0
+	# Aatrin and Tarme HQ atlases contain alpha; preserve white feathers and highlights.
+	return 1 if character_id == Character.RASTA else 0
 
 func _build_key_material(mode: int) -> ShaderMaterial:
 	var shader := Shader.new()

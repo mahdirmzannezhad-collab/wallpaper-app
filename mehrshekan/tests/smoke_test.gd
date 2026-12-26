@@ -22,8 +22,8 @@ func _run_smoke_test() -> void:
 		return
 		quit(1)
 		return
-	if not ResourceLoader.exists("res://assets/icons/mehrshekan_icon.jpg") or not ResourceLoader.exists("res://assets/backgrounds/azarkuh_hq.jpg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_platform_strip.jpg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_gameart_platform.png") or not ResourceLoader.exists("res://assets/tiles/azarkuh_floating_ledge.svg") or not ResourceLoader.exists("res://assets/characters/aatrin_run_gameart.png") or not ResourceLoader.exists("res://assets/characters/tarme_gameart_wings.png") or not ResourceLoader.exists("res://assets/enemies/memory_wraith_gameart.png") or not ResourceLoader.exists("res://assets/props/azarkuh_world_props.jpg") or not ResourceLoader.exists("res://assets/enemies/memory_wraith_hq_atlas.jpg") or not ResourceLoader.exists("res://assets/props/seal_shrine_sprite.jpg") or not ResourceLoader.exists("res://assets/collectibles/memory_blossom_sprite.jpg"):
-		push_error("Smoke test failed: required 0.12 art files are missing.")
+	if not ResourceLoader.exists("res://assets/icons/mehrshekan_icon.jpg") or not ResourceLoader.exists("res://assets/backgrounds/azarkuh_hq.jpg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_platform_strip.jpg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_ground_flat.svg") or not ResourceLoader.exists("res://assets/characters/aatrin_hq_atlas.webp") or not ResourceLoader.exists("res://assets/characters/tarme_hq_atlas.webp") or not ResourceLoader.exists("res://assets/enemies/memory_wraith_gameart.png") or not ResourceLoader.exists("res://assets/props/azarkuh_world_props.jpg") or not ResourceLoader.exists("res://assets/enemies/memory_wraith_hq_atlas.jpg") or not ResourceLoader.exists("res://assets/props/seal_shrine_sprite.jpg") or not ResourceLoader.exists("res://assets/collectibles/memory_blossom_sprite.jpg"):
+		push_error("Smoke test failed: required 0.13 art files are missing.")
 		quit(1)
 		return
 	var menu = game.get("main_menu")
@@ -139,7 +139,7 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: Aatrin is not using the new animated sprite atlas.")
 		quit(1)
 		return
-	if hero_art.sprite_frames.get_frame_count("idle") != 4 or hero_art.sprite_frames.get_frame_count("run") != 8:
+	if hero_art.sprite_frames.get_frame_count("idle") != 4 or hero_art.sprite_frames.get_frame_count("run") != 4:
 		push_error("Smoke test failed: Aatrin HQ atlas is not wired to the four-frame idle/run loops.")
 	var aatrin_frame := hero_art.sprite_frames.get_frame_texture("idle", 0) as AtlasTexture
 	if aatrin_frame == null or aatrin_frame.region.size != Vector2(392.0, 392.0):
@@ -147,7 +147,7 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 	var aatrin_run_frame := hero_art.sprite_frames.get_frame_texture("run", 0) as AtlasTexture
-	if aatrin_run_frame == null or aatrin_run_frame.region.size != Vector2(256.0, 512.0):
+	if aatrin_run_frame == null or aatrin_run_frame.region.size != Vector2(392.0, 392.0) or aatrin_run_frame.atlas.resource_path != "res://assets/characters/aatrin_hq_atlas.webp":
 		push_error("Smoke test failed: Aatrin eight-frame run sheet is not correctly mapped.")
 		quit(1)
 		return
@@ -167,7 +167,7 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 	var tarme_frame := tarme_sprite.sprite_frames.get_frame_texture("idle", 0) as AtlasTexture
-	if tarme_frame == null or tarme_frame.region.size != Vector2(256.0, 512.0):
+	if tarme_frame == null or tarme_frame.region.size != Vector2(392.0, 392.0) or tarme_frame.atlas.resource_path != "res://assets/characters/tarme_hq_atlas.webp":
 		push_error("Smoke test failed: Tarme sprite atlas cell dimensions do not match the imported art.")
 		quit(1)
 		return
@@ -218,7 +218,7 @@ func _run_smoke_test() -> void:
 	var ground_left := main_ground.position.x - ground_shape.size.x * 0.5
 	var ground_right := main_ground.position.x + ground_shape.size.x * 0.5
 	var ground_top := main_ground.position.y - ground_shape.size.y * 0.5
-	if ground_shape.size.x < 4200.0 or ground_shape.size.y > 110.0 or ground_left > 0.0 or ground_right < 3680.0 or absf(ground_top - 665.0) > 1.0:
+	if ground_shape.size.x < 4200.0 or absf(ground_shape.size.y - 96.0) > 0.1 or ground_left > 0.0 or ground_right < 3680.0 or absf(ground_top - 665.0) > 1.0:
 		push_error("Smoke test failed: continuous ground does not cover the full chapter route.")
 		quit(1)
 		return
@@ -227,37 +227,23 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 	var painted_ground_node := main_ground.get_node_or_null("StonePlatformTexture")
-	if painted_ground_node == null:
-		push_error("Smoke test failed: StonePlatformTexture child is missing from MainSafeGround.")
-		quit(1)
-		return
-	if not painted_ground_node is TextureRect:
-		push_error("Smoke test failed: StonePlatformTexture is %s, expected TextureRect." % painted_ground_node.get_class())
+	if painted_ground_node == null or not painted_ground_node is TextureRect:
+		push_error("Smoke test failed: the main ground texture node is missing.")
 		quit(1)
 		return
 	var painted_ground := painted_ground_node as TextureRect
-	if painted_ground.texture == null:
-		push_error("Smoke test failed: GameArt ground TextureRect has no texture.")
+	if painted_ground.size != Vector2(4220.0, 96.0) or painted_ground.stretch_mode != TextureRect.STRETCH_TILE:
+		push_error("Smoke test failed: main floor must be one flat 4220x96 tiled surface.")
 		quit(1)
 		return
-	if painted_ground.size.y <= 0.0 or painted_ground.size.y > 170.0:
-		push_error("Smoke test failed: GameArt ground visual height is %.1f, expected 1..170." % painted_ground.size.y)
+	if painted_ground.texture.resource_path != "res://assets/tiles/azarkuh_ground_flat.svg":
+		push_error("Smoke test failed: main floor is not using the new seamless stone texture.")
 		quit(1)
 		return
-	var ground_atlas := painted_ground.texture as AtlasTexture
-	if ground_atlas == null:
-		push_error("Smoke test failed: GameArt ground texture is %s, expected AtlasTexture." % painted_ground.texture.get_class())
+	if painted_ground.material != null:
+		push_error("Smoke test failed: flat ground should not need a background-key shader.")
 		quit(1)
 		return
-	if ground_atlas.region.size != Vector2(1024.0, 160.0):
-		push_error("Smoke test failed: ground atlas crop size is %s, expected 1024x160." % str(ground_atlas.region.size))
-		quit(1)
-		return
-	if painted_ground.material == null:
-		push_error("Smoke test failed: GameArt ground white-background key material is missing.")
-		quit(1)
-		return
-
 	# Ray tests verify the actual physics surface at multiple separated world positions.
 	await physics_frame
 	var space := game.get_world_2d().direct_space_state
@@ -313,6 +299,11 @@ func _run_smoke_test() -> void:
 		return
 	if float(test_wraith.scale.x) < 0.42 or int(initial_enemies[0].collision_mask) != 0:
 		push_error("Smoke test failed: wraith sprite is undersized or still uses ground collision.")
+		quit(1)
+		return
+	var depth_pylon = game.get("seal_pylons")[0]
+	if int(initial_enemies[0].z_index) <= int(depth_pylon.z_index):
+		push_error("Smoke test failed: Wraith still renders behind the seal shrine.")
 		quit(1)
 		return
 
@@ -455,31 +446,82 @@ func _run_smoke_test() -> void:
 	game.set("phase", 0)
 	game.call("_update_phase_objects")
 	var enemy_list: Array = game.get("enemies")
-	if enemy_list.is_empty():
-		push_error("Smoke test failed: spectral enemies are missing.")
+	if enemy_list.size() < 3:
+		push_error("Smoke test failed: at least three Wraiths are required for combat checks.")
 		quit(1)
 		return
-	var fade_enemy = enemy_list[0]
-	var wraith_sprite = fade_enemy.get_node_or_null("WraithSprite")
-	if wraith_sprite == null or not wraith_sprite is AnimatedSprite2D:
-		push_error("Smoke test failed: spectral enemy is not using the GameArt sprite atlas.")
+
+	# Aatrin: exactly three normal pulses defeat the first Wraith.
+	game.set("phase", 0)
+	game.call("_update_phase_objects")
+	if bool(player.get("is_flying_mode")):
+		player.call("switch_character")
+	var aatrin_wraith = enemy_list[0]
+	aatrin_wraith.global_position = Vector2(520.0, 680.0)
+	var aatrin_wraith_sprite = aatrin_wraith.get_node_or_null("WraithSprite")
+	if aatrin_wraith_sprite == null or not aatrin_wraith_sprite is AnimatedSprite2D:
+		push_error("Smoke test failed: Wraith sprite animation is missing.")
 		quit(1)
 		return
-	fade_enemy.call("absorb_pulse", 9)
-	if bool(fade_enemy.get("dying")) or not bool(fade_enemy.get("active")):
-		push_error("Smoke test failed: a pulse killed the Wraith instead of only staggering it.")
+	var pulse_origin_a := aatrin_wraith.global_position - Vector2(56.0, 0.0)
+	player.emit_signal("pulse_requested", pulse_origin_a, 1, 0)
+	if int(aatrin_wraith.get("stability")) != 2 or not bool(aatrin_wraith.get("active")):
+		push_error("Smoke test failed: Aatrin's first pulse did not remove one hit point.")
 		quit(1)
 		return
-	var stomp_plane := float(fade_enemy.call("stomp_surface_y"))
+	player.emit_signal("pulse_requested", pulse_origin_a, 1, 0)
+	if int(aatrin_wraith.get("stability")) != 1 or not bool(aatrin_wraith.get("active")):
+		push_error("Smoke test failed: Aatrin's second pulse did not leave one hit point.")
+		quit(1)
+		return
+	player.emit_signal("pulse_requested", pulse_origin_a, 1, 0)
+	if not bool(aatrin_wraith.get("dying")) or bool(aatrin_wraith.get("active")):
+		push_error("Smoke test failed: Aatrin's third pulse did not defeat the Wraith.")
+		quit(1)
+		return
+
+	# Tarme uses the identical pulse signal and the same three-hit rule.
+	game.set("phase", 1)
+	game.call("_update_phase_objects")
+	if not bool(player.get("is_flying_mode")):
+		player.call("switch_character")
+	var tarme_wraith = enemy_list[1]
+	tarme_wraith.global_position = Vector2(1125.0, 680.0)
+	var pulse_origin_t := tarme_wraith.global_position - Vector2(56.0, 0.0)
+	player.emit_signal("pulse_requested", pulse_origin_t, 1, 1)
+	if int(tarme_wraith.get("stability")) != 2 or not bool(tarme_wraith.get("active")):
+		push_error("Smoke test failed: Tarme's first pulse did not remove one hit point.")
+		quit(1)
+		return
+	player.emit_signal("pulse_requested", pulse_origin_t, 1, 1)
+	if int(tarme_wraith.get("stability")) != 1 or not bool(tarme_wraith.get("active")):
+		push_error("Smoke test failed: Tarme's second pulse did not leave one hit point.")
+		quit(1)
+		return
+	player.emit_signal("pulse_requested", pulse_origin_t, 1, 1)
+	if not bool(tarme_wraith.get("dying")) or bool(tarme_wraith.get("active")):
+		push_error("Smoke test failed: Tarme's third pulse did not defeat the Wraith.")
+		quit(1)
+		return
+	await create_timer(0.70).timeout
+	if bool(player.get("is_flying_mode")):
+		player.call("switch_character")
+
+	# Stomping from above remains a second, optional way to defeat a Wraith.
+	game.set("phase", 0)
+	game.call("_update_phase_objects")
+	var stomp_enemy = enemy_list[2]
+	stomp_enemy.global_position = Vector2(1730.0, 680.0)
+	var stomp_plane := float(stomp_enemy.call("stomp_surface_y"))
 	if stomp_plane < 500.0 or stomp_plane > 610.0:
 		push_error("Smoke test failed: enemy stomp plane is outside Aatrin's reachable jump arc.")
 		quit(1)
 		return
-	player.previous_physics_position = Vector2(fade_enemy.global_position.x, stomp_plane - 18.0)
-	player.global_position = Vector2(fade_enemy.global_position.x, stomp_plane + 18.0)
+	player.previous_physics_position = Vector2(stomp_enemy.global_position.x, stomp_plane - 18.0)
+	player.global_position = Vector2(stomp_enemy.global_position.x, stomp_plane + 18.0)
 	player.velocity = Vector2(0.0, 240.0)
 	game.call("_check_enemy_contact")
-	if not bool(fade_enemy.get("dying")) or bool(fade_enemy.get("active")):
+	if not bool(stomp_enemy.get("dying")) or bool(stomp_enemy.get("active")):
 		push_error("Smoke test failed: descending from above did not defeat the Wraith by stomping.")
 		quit(1)
 		return
@@ -500,6 +542,6 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: memory shard did not start its collection animation.")
 		quit(1)
 		return
-	print("MEHRSHEKAN_SMOKE_TEST_OK: GameArt ground strip, eight-frame Aatrin run, eight-frame Tarme wing loop, clean Wraith atlas, stomp-only enemy defeat, safe continuous route, staged story and seal puzzle.")
+	print("MEHRSHEKAN_SMOKE_TEST_OK: flat seamless ground, HQ Aatrin and Tarme atlases, Wraith front-layer rendering, three-pulse defeat for both characters and stomp combat.")
 	game.queue_free()
 	quit(0)

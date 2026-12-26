@@ -6,7 +6,7 @@ config_version=5
 config/name="مهرشکن: نام‌های گمشده"
 config/description="یک ماجراجویی اکشن دوبعدی در سرزمین خیالی اَروان"
 run/main_scene="res://scenes/main.tscn"
-config/version="0.12.0"
+config/version="0.13.0"
 config/icon="res://assets/icons/mehrshekan_icon.jpg"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
