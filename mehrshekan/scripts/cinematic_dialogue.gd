@@ -48,7 +48,7 @@ func start_sequence(lines: Array) -> void:
 	_choice_buttons.clear()
 	_continue_button.disabled = false
 	_continue_button.text = "ادامه  ›"
-	var viewport_size := get_viewport_rect().size
+	var viewport_size := get_viewport().get_visible_rect().size
 	var target_x := maxf(18.0, viewport_size.x - _phone.size.x - 38.0)
 	_phone.visible = true
 	_phone.position = Vector2(viewport_size.x + 32.0, 18.0)
@@ -156,8 +156,8 @@ func _build_phone() -> void:
 	# Use top-left anchoring and an explicit viewport-space position. Mixing a top-right
 	# anchor with negative position offsets made the message panel disappear on Android.
 	_phone.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_phone.size = Vector2(520, minf(684.0, get_viewport_rect().size.y - 36.0))
-	_phone.position = Vector2(maxf(18.0, get_viewport_rect().size.x - _phone.size.x - 38.0), 18.0)
+	_phone.size = Vector2(520, minf(684.0, get_viewport().get_visible_rect().size.y - 36.0))
+	_phone.position = Vector2(maxf(18.0, get_viewport().get_visible_rect().size.x - _phone.size.x - 38.0), 18.0)
 	_phone.z_index = 20
 	_phone.visible = true
 	_phone.mouse_filter = Control.MOUSE_FILTER_STOP
