@@ -64,7 +64,9 @@ var result_panel: PanelContainer
 var controls_root: Control
 var save := ConfigFile.new()
 var saved_best: int = 0
-var player_start := Vector2(115, 590)
+var player_start := Vector2(120, 630)
+var checkpoint_position := Vector2(120, 630)
+var next_checkpoint_x: float = 760.0
 
 func _ready() -> void:
 	_load_save()
@@ -114,10 +116,17 @@ func _process(delta: float) -> void:
 	if phase == 0:
 		phase_energy = minf(100.0, phase_energy + SHIFT_REGEN * delta)
 	if player:
-		if player.global_position.y > 850.0:
-			player.global_position = player_start
+		if player.global_position.x >= next_checkpoint_x:
+			checkpoint_position = Vector2(minf(player.global_position.x, LEVEL_END - 80.0), 630.0)
+			next_checkpoint_x += 850.0
+		if player.global_position.y > 1080.0:
+			# A missed optional ledge never erases the player's progress.
+			player.global_position = checkpoint_position
 			player.velocity = Vector2.ZERO
-			player.take_damage(1)
+			player.health = maxi(1, player.health - 1)
+			player.invulnerable = true
+			player.hurt_timer = 0.85
+			_show_message("به آخرین سکوی امن برگشتی؛ مسیر را ادامه بده.")
 		if player.health <= 0:
 			_show_result(false)
 			return
@@ -215,40 +224,41 @@ func _update_background_tint() -> void:
 		background_texture_rect.modulate = tint
 
 func _build_level() -> void:
-	# Six ground islands create meaningful gaps and landing choices.
-	_add_platform(0, 720, 700, 110, -1, Color.WHITE)
-	_add_platform(790, 720, 480, 110, -1, Color.WHITE)
-	_add_platform(1365, 720, 445, 110, -1, Color.WHITE)
-	_add_platform(1905, 720, 485, 110, -1, Color.WHITE)
-	_add_platform(2490, 720, 500, 110, -1, Color.WHITE)
-	_add_platform(3090, 720, 840, 110, -1, Color.WHITE)
+	# Four overlapping ground spans create one uninterrupted, safe main route.
+	# Optional upper ledges remain the place for jumping and alternate-world exploration.
+	_add_platform(505.0, 750.0, 1030.0, 170.0, -1, Color.WHITE)
+	_add_platform(1500.0, 750.0, 1030.0, 170.0, -1, Color.WHITE)
+	_add_platform(2500.0, 750.0, 1030.0, 170.0, -1, Color.WHITE)
+	_add_platform(3500.0, 750.0, 1030.0, 170.0, -1, Color.WHITE)
 
-	# Ledges alternate between the two worlds.
-	_add_platform(430, 575, 170, 24, 0, Color.WHITE)
-	_add_platform(700, 500, 160, 24, 1, Color.WHITE)
-	_add_platform(1010, 565, 175, 24, 0, Color.WHITE)
-	_add_platform(1285, 505, 165, 24, 1, Color.WHITE)
-	_add_platform(1580, 450, 180, 24, 1, Color.WHITE)
-	_add_platform(1835, 555, 175, 24, 0, Color.WHITE)
-	_add_platform(2145, 485, 180, 24, 1, Color.WHITE)
-	_add_platform(2420, 555, 190, 24, 0, Color.WHITE)
-	_add_platform(2715, 455, 180, 24, 1, Color.WHITE)
-	_add_platform(2995, 535, 190, 24, 0, Color.WHITE)
-	_add_platform(3285, 455, 185, 24, 1, Color.WHITE)
-	_add_platform(3550, 555, 180, 24, 0, Color.WHITE)
+	_add_platform(320, 590, 150, 24, 0, Color.WHITE)
+	_add_platform(560, 545, 170, 24, 0, Color.WHITE)
+	_add_platform(820, 520, 165, 24, 1, Color.WHITE)
+	_add_platform(1090, 575, 175, 24, 0, Color.WHITE)
+	_add_platform(1320, 530, 165, 24, 1, Color.WHITE)
+	_add_platform(1580, 485, 180, 24, 1, Color.WHITE)
+	_add_platform(1840, 570, 175, 24, 0, Color.WHITE)
+	_add_platform(2140, 520, 180, 24, 1, Color.WHITE)
+	_add_platform(2420, 565, 190, 24, 0, Color.WHITE)
+	_add_platform(2700, 485, 180, 24, 1, Color.WHITE)
+	_add_platform(2980, 545, 190, 24, 0, Color.WHITE)
+	_add_platform(3260, 485, 185, 24, 1, Color.WHITE)
+	_add_platform(3540, 565, 180, 24, 0, Color.WHITE)
+	_add_platform(3820, 535, 170, 24, 0, Color.WHITE)
 
-	_add_enemy(Vector2(525, 610), 0, 445, 625)
+	_add_enemy(Vector2(520, 610), 0, 445, 625)
 	_add_enemy(Vector2(1125, 610), 1, 1030, 1210)
 	_add_enemy(Vector2(1730, 610), 0, 1640, 1810)
 	_add_enemy(Vector2(2270, 610), 1, 2190, 2350)
 	_add_enemy(Vector2(2820, 610), 0, 2740, 2925)
 	_add_enemy(Vector2(3420, 610), 1, 3320, 3520)
 
-	_add_shard(Vector2(760, 435), 1)
-	_add_shard(Vector2(1640, 385), 1)
-	_add_shard(Vector2(2790, 390), 1)
-	_add_shard(Vector2(1200, 515), 0)
-	_add_shard(Vector2(3370, 500), 0)
+	# The first echo is reachable with Aatrin's jump; later echoes reward flight and phase switching.
+	_add_shard(Vector2(520, 525), 0)
+	_add_shard(Vector2(1640, 445), 1)
+	_add_shard(Vector2(2790, 440), 1)
+	_add_shard(Vector2(1200, 530), 0)
+	_add_shard(Vector2(3370, 525), 0)
 
 	_add_seal_pylon(Vector2(980, 650), 0, 1)
 	_add_seal_pylon(Vector2(2200, 650), 1, 2)
@@ -267,15 +277,17 @@ func _add_platform(x: float, y: float, w: float, h: float, required_phase: int, 
 	collision.one_way_collision = required_phase != -1
 	collision.one_way_collision_margin = 12.0
 	body.add_child(collision)
+	body.set_meta("is_ground_segment", required_phase == -1 and w >= 900.0)
 
 	var platform_atlas := AtlasTexture.new()
 	platform_atlas.atlas = PLATFORM_ATLAS
-	platform_atlas.region = Rect2(0.0, 310.0, 1024.0, 150.0)
+	# A full-width strip for the main path; compact crop for small floating ledges.
+	platform_atlas.region = Rect2(0.0, 310.0, 1024.0 if w >= 500.0 else 256.0, 150.0)
 	var surface := TextureRect.new()
 	surface.name = "StonePlatformTexture"
 	surface.texture = platform_atlas
 	surface.position = Vector2(-w * 0.5, -h * 0.5)
-	surface.size = Vector2(w, maxf(54.0, h * 2.6))
+	surface.size = Vector2(w, maxf(72.0, h))
 	surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	surface.stretch_mode = TextureRect.STRETCH_SCALE
 	surface.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -290,12 +302,16 @@ func _add_platform(x: float, y: float, w: float, h: float, required_phase: int, 
 	add_child(body)
 
 func _build_world_props() -> void:
-	_add_world_prop(0, Vector2(900.0, 590.0), Vector2(0.52, 0.52), -1)
-	_add_world_prop(1, Vector2(1500.0, 365.0), Vector2(0.34, 0.34), -2)
-	_add_world_prop(2, Vector2(2050.0, 610.0), Vector2(0.46, 0.46), -1)
-	_add_world_prop(3, Vector2(2490.0, 625.0), Vector2(0.34, 0.34), -1)
-	_add_world_prop(4, Vector2(2860.0, 628.0), Vector2(0.34, 0.34), -1)
-	_add_world_prop(5, Vector2(3410.0, 650.0), Vector2(0.42, 0.42), -1)
+	# Natural painted architecture replaces the old hand-drawn columns and triangles.
+	for pillar_x in [290.0, 1160.0, 2180.0, 3060.0]:
+		_add_world_prop(2, Vector2(pillar_x, 588.0), Vector2(0.30, 0.30), -1)
+	_add_world_prop(0, Vector2(875.0, 545.0), Vector2(0.46, 0.46), -2)
+	_add_world_prop(1, Vector2(1500.0, 595.0), Vector2(0.26, 0.26), -2)
+	_add_world_prop(3, Vector2(2490.0, 575.0), Vector2(0.34, 0.34), -1)
+	_add_world_prop(4, Vector2(2860.0, 590.0), Vector2(0.31, 0.31), -1)
+	_add_world_prop(5, Vector2(3410.0, 620.0), Vector2(0.38, 0.38), -1)
+	# A carved arch forms the chapter-end gate instead of the old polygon emblem.
+	_add_world_prop(0, Vector2(3700.0, 545.0), Vector2(0.50, 0.50), -2)
 
 func _add_world_prop(index: int, world_position: Vector2, prop_scale: Vector2, depth: int) -> void:
 	var regions: Array[Rect2] = [
@@ -350,7 +366,7 @@ func _build_player() -> void:
 
 func _on_player_character_switched(character_name: String) -> void:
 	if character_switch_button:
-		character_switch_button.text = "بازگشت به آترین" if player and player.is_flying_mode else "کنترل ترمه"
+		character_switch_button.text = "آترین" if player and player.is_flying_mode else "ترمه"
 	if flight_down_button:
 		flight_down_button.visible = player != null and player.is_flying_mode
 	_show_message("اکنون کنترل %s را در دست داری." % character_name)
@@ -480,7 +496,7 @@ func _update_objective() -> void:
 	if not objective_label:
 		return
 	if not has_met_mahdokht:
-		objective_label.text = "هدف: از میان خرابه‌ها عبور کن و ماه‌دخت را پیدا کن."
+		objective_label.text = "هدف: روی مسیر سنگی حرکت کن و ماه‌دخت را پیدا کن؛ برای مسیرهای بلند ترمه را انتخاب کن."
 	elif memory_count < REQUIRED_SHARDS:
 		objective_label.text = "هدف: سه پژواک را در سکوهای روشن و سایه پیدا کن."
 	elif not mahdokht_followup_done:
@@ -683,6 +699,7 @@ func _build_hud() -> void:
 	pause_button.size = Vector2(78, 62)
 	pause_button.add_theme_font_size_override("font_size", 26)
 	pause_button.pressed.connect(_toggle_pause)
+	_style_game_button(pause_button, 78.0, Color("#73d9d2"))
 	root.add_child(pause_button)
 
 	var journal_button := Button.new()
@@ -692,6 +709,7 @@ func _build_hud() -> void:
 	journal_button.size = Vector2(112, 62)
 	journal_button.add_theme_font_size_override("font_size", 18)
 	journal_button.pressed.connect(_toggle_journal)
+	_style_game_button(journal_button, 112.0, Color("#e4bd7c"))
 	root.add_child(journal_button)
 
 	journal_panel = PanelContainer.new()
@@ -732,38 +750,35 @@ func _build_hud() -> void:
 
 	controls_root = HBoxContainer.new()
 	controls_root.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	controls_root.offset_left = 18.0
-	controls_root.offset_top = -135.0
-	controls_root.offset_right = -18.0
-	controls_root.offset_bottom = -18.0
-	controls_root.custom_minimum_size = Vector2(0.0, 100.0)
-	controls_root.add_theme_constant_override("separation", 12)
+	controls_root.offset_left = 22.0
+	controls_root.offset_top = -100.0
+	controls_root.offset_right = -22.0
+	controls_root.offset_bottom = -12.0
+	controls_root.custom_minimum_size = Vector2(0.0, 78.0)
+	controls_root.add_theme_constant_override("separation", 10)
 	root.add_child(controls_root)
+
+	# Movement stays on the left; compact round action controls sit on the right.
+	_add_hold_button(controls_root, "◀", "move_left", 68, Color("#73d9d2"))
+	_add_hold_button(controls_root, "▶", "move_right", 68, Color("#73d9d2"))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	controls_root.add_child(spacer)
-	_add_hold_button(controls_root, "◀", "move_left", 78)
-	_add_hold_button(controls_root, "▶", "move_right", 78)
-	var spacer2 := Control.new()
-	spacer2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	controls_root.add_child(spacer2)
-	_add_hold_button(controls_root, "پرش / پرواز", "jump", 116)
-	flight_down_button = _add_hold_button(controls_root, "▼", "move_down", 66)
+	_add_hold_button(controls_root, "پرش", "jump", 76, Color("#e5c28d"))
+	flight_down_button = _add_hold_button(controls_root, "▼", "move_down", 68, Color("#bd9aff"))
 	flight_down_button.visible = false
-	_add_tap_button(controls_root, "پالس نور", "pulse", 104)
-	_add_tap_button(controls_root, "تغییر جهان", "world_shift", 118)
+	_add_tap_button(controls_root, "پالس", "pulse", 76, Color("#71ddd6"))
+	_add_tap_button(controls_root, "جهان", "world_shift", 76, Color("#b99aff"))
 	character_switch_button = Button.new()
-	character_switch_button.text = "کنترل ترمه"
-	character_switch_button.custom_minimum_size = Vector2(148, 76)
-	character_switch_button.add_theme_font_size_override("font_size", 17)
+	character_switch_button.text = "ترمه"
 	character_switch_button.pressed.connect(player.switch_character)
+	_style_game_button(character_switch_button, 78.0, Color("#e4bd7c"))
 	controls_root.add_child(character_switch_button)
 	interaction_button = Button.new()
 	interaction_button.text = "گفت‌وگو"
-	interaction_button.custom_minimum_size = Vector2(136, 76)
-	interaction_button.add_theme_font_size_override("font_size", 18)
 	interaction_button.pressed.connect(_on_interact_pressed)
 	interaction_button.visible = false
+	_style_game_button(interaction_button, 96.0, Color("#e4bd7c"))
 	controls_root.add_child(interaction_button)
 
 	dialogue_panel = PanelContainer.new()
@@ -793,21 +808,50 @@ func _build_hud() -> void:
 	dialogue_box.add_child(dialogue_button)
 	dialogue_panel.visible = false
 
-func _add_hold_button(parent: HBoxContainer, caption: String, action: String, width: float) -> Button:
+func _style_game_button(button: Button, width: float, accent: Color) -> void:
+	button.custom_minimum_size = Vector2(width, 68.0)
+	button.add_theme_font_size_override("font_size", 18)
+	button.add_theme_color_override("font_color", Color("#f6ead4"))
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_color_override("font_pressed_color", Color("#fff2d3"))
+	button.focus_mode = Control.FOCUS_NONE
+
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.035, 0.065, 0.10, 0.86)
+	normal.border_color = Color(accent.r, accent.g, accent.b, 0.58)
+	normal.set_border_width_all(1)
+	normal.set_corner_radius_all(24)
+	normal.shadow_color = Color(0.0, 0.0, 0.0, 0.28)
+	normal.shadow_size = 4
+	normal.content_margin_left = 7
+	normal.content_margin_right = 7
+	normal.content_margin_top = 5
+	normal.content_margin_bottom = 5
+
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.08, 0.13, 0.18, 0.96)
+	hover.border_color = Color(accent.r, accent.g, accent.b, 0.92)
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color(accent.r * 0.20, accent.g * 0.20, accent.b * 0.20, 0.96)
+	pressed.border_color = Color(accent.r, accent.g, accent.b, 1.0)
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("focus", normal)
+
+func _add_hold_button(parent: HBoxContainer, caption: String, action: String, width: float, accent: Color) -> Button:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(width, 76)
-	button.add_theme_font_size_override("font_size", 24)
+	_style_game_button(button, width, accent)
 	button.button_down.connect(func(): Input.action_press(action))
 	button.button_up.connect(func(): Input.action_release(action))
 	parent.add_child(button)
 	return button
 
-func _add_tap_button(parent: HBoxContainer, caption: String, action: String, width: float) -> Button:
+func _add_tap_button(parent: HBoxContainer, caption: String, action: String, width: float, accent: Color) -> Button:
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(width, 76)
-	button.add_theme_font_size_override("font_size", 19)
+	_style_game_button(button, width, accent)
 	button.pressed.connect(_tap_action.bind(action))
 	parent.add_child(button)
 	return button
@@ -955,43 +999,5 @@ func _load_save() -> void:
 		finale_started = chapter_cleared
 
 func _draw() -> void:
-	var ground_color := Color(0.10,0.13,0.15) if phase == 0 else Color(0.13,0.085,0.18)
-	draw_rect(Rect2(0,665,LEVEL_END+500,100), ground_color)
-	var stone_light := Color("#8e725a") if phase == 0 else Color("#755b8e")
-	var stone_dark := Color("#392f36") if phase == 0 else Color("#2a203d")
-	for i in range(24):
-		var x := float(i) * 164.0 + 34.0
-		draw_line(Vector2(x, 668), Vector2(x + 38.0, 668), Color(stone_light.r,stone_light.g,stone_light.b,0.35), 2.0)
-		draw_line(Vector2(x + 62.0, 686), Vector2(x + 92.0, 686), Color(stone_dark.r,stone_dark.g,stone_dark.b,0.55), 3.0)
-	for x in [290.0, 1160.0, 2180.0, 3060.0]:
-		draw_rect(Rect2(x, 554, 26, 112), stone_dark)
-		draw_rect(Rect2(x - 10, 548, 46, 10), stone_light)
-		draw_colored_polygon(PackedVector2Array([Vector2(x - 8,554),Vector2(x + 13,523),Vector2(x + 34,554)]),stone_light.darkened(0.2))
-		draw_arc(Vector2(x + 13, 630), 10.0, PI, TAU, 20, Color("#d6a66b",0.7), 2.0)
-		var lamp := Color("#73d9d2") if phase == 0 else Color("#bb8cff")
-		draw_circle(Vector2(x + 13, 580), 4.0, Color(lamp.r,lamp.g,lamp.b,0.65))
-		for groove in range(3):
-			draw_line(Vector2(x + 5.0 + float(groove) * 8.0, 565), Vector2(x + 5.0 + float(groove) * 8.0, 650), Color(stone_light.r, stone_light.g, stone_light.b, 0.22), 1.4, true)
-		draw_rect(Rect2(x - 5, 650, 36, 7), stone_light.darkened(0.2))
-	for arch_x in [760.0, 1510.0, 2290.0, 3000.0]:
-		var arch_glow := Color("#78dcd5") if phase == 0 else Color("#b98bf4")
-		draw_arc(Vector2(arch_x, 666), 54.0, PI, TAU, 34, Color(arch_glow.r, arch_glow.g, arch_glow.b, 0.24), 3.0, true)
-		draw_arc(Vector2(arch_x, 666), 48.0, PI, TAU, 34, Color("#d6b27e", 0.36), 2.0, true)
-		for rune in range(5):
-			var rune_x: float = arch_x - 32.0 + float(rune) * 16.0
-			draw_line(Vector2(rune_x, 661), Vector2(rune_x + 4.0, 650), Color("#d8b781", 0.32), 1.4, true)
-	if not has_met_mahdokht:
-		draw_arc(Vector2(1450, 655), 48.0, 0.0, TAU, 42, Color("#d8b77c",0.35), 2.0, true)
-	for i in range(48):
-		var x := float(i)*84.0
-		draw_line(Vector2(x,686),Vector2(x+35,686),Color(0.34,0.32,0.25,0.55),2.0)
-	var gate_color := Color(0.32,0.88,0.83) if phase == 0 else Color(0.72,0.46,0.98)
-	draw_arc(Vector2(LEVEL_END+10,570), 76, PI, TAU, 32, gate_color, 9.0)
-	draw_line(Vector2(LEVEL_END-66,665),Vector2(LEVEL_END-66,565),gate_color,5.0)
-	draw_line(Vector2(LEVEL_END+86,665),Vector2(LEVEL_END+86,565),gate_color,5.0)
-	draw_arc(Vector2(LEVEL_END+10, 570), 58.0, 0.0, TAU, 48, Color(gate_color.r,gate_color.g,gate_color.b,0.45), 2.0, true)
-	draw_colored_polygon(PackedVector2Array([Vector2(LEVEL_END+10,520),Vector2(LEVEL_END+25,555),Vector2(LEVEL_END+10,590),Vector2(LEVEL_END-5,555)]), Color(gate_color.r,gate_color.g,gate_color.b,0.55))
-	for rune in range(7):
-		var angle := TAU * float(rune) / 7.0
-		var point := Vector2(LEVEL_END+10,570) + Vector2(cos(angle),sin(angle))*92.0
-		draw_circle(point,3.0,Color(gate_color.r,gate_color.g,gate_color.b,0.72))
+	# World decoration is sprite-based; avoid primitive polygon scenery.
+	pass

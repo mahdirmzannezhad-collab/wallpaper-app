@@ -9,9 +9,9 @@ signal character_switched(character_name: String)
 const CharacterArt = preload("res://scripts/character_art.gd")
 const WALK_SPEED := 278.0
 const FLIGHT_SPEED := 255.0
-const JUMP_VELOCITY := -605.0
-const GRAVITY := 1720.0
-const MAX_FALL_SPEED := 920.0
+const JUMP_VELOCITY := -650.0
+const GRAVITY := 1550.0
+const MAX_FALL_SPEED := 850.0
 const COYOTE_WINDOW := 0.14
 const JUMP_BUFFER_WINDOW := 0.15
 
@@ -64,13 +64,15 @@ func _ready() -> void:
 	add_child(companion)
 
 	camera = Camera2D.new()
-	camera.position = Vector2(0.0, -55.0)
+	camera.position = Vector2(0.0, -58.0)
 	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = 6.0
-	camera.limit_left = 0
-	camera.limit_top = 0
-	camera.limit_right = 4300
-	camera.limit_bottom = 720
+	camera.position_smoothing_speed = 9.0
+	camera.limit_left = -80
+	camera.limit_top = -140
+	camera.limit_right = 4380
+	# The former 720px bottom limit pinned the camera to the bottom of the screen.
+	# The camera now follows the hero vertically, keeping the ground above touch controls.
+	camera.limit_bottom = 1240
 	add_child(camera)
 	_update_visual()
 
@@ -254,10 +256,10 @@ func _draw() -> void:
 		var radius := 20.0 + progress * 78.0 + float(wave) * 11.0
 		var alpha := (1.0 - progress) * (0.42 - float(wave) * 0.09)
 		draw_arc(center, radius, -PI * 0.48, PI * 0.48, 32, Color(tint.r, tint.g, tint.b, alpha), 3.2 - float(wave) * 0.6, true)
-	for rune in range(5):
-		var angle := -PI * 0.42 + float(rune) * PI * 0.21
-		var point := center + Vector2(cos(angle), sin(angle)) * (32.0 + progress * 72.0)
-		draw_colored_polygon(PackedVector2Array([
-			point + Vector2(0, -4), point + Vector2(3, 0),
-			point + Vector2(0, 4), point + Vector2(-3, 0)
-		]), Color(tint.r, tint.g, tint.b, 0.7 * (1.0 - progress)))
+	for mote in range(9):
+		var angle := -PI * 0.48 + float(mote) * PI * 0.12
+		var distance := 30.0 + progress * 76.0
+		var point := center + Vector2(cos(angle), sin(angle)) * distance
+		var mote_alpha := 0.68 * (1.0 - progress)
+		draw_circle(point, 1.8 + float(mote % 3) * 0.45,
+			Color(tint.r, tint.g, tint.b, mote_alpha))

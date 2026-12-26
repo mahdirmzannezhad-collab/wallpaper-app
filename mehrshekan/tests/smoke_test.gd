@@ -22,7 +22,7 @@ func _run_smoke_test() -> void:
 		return
 		quit(1)
 		return
-	if not ResourceLoader.exists("res://assets/icons/mehrshekan_icon.jpg") or not ResourceLoader.exists("res://assets/backgrounds/azarkuh_hq.jpg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_platform_strip.jpg") or not ResourceLoader.exists("res://assets/props/azarkuh_world_props.jpg") or not ResourceLoader.exists("res://assets/enemies/memory_wraith_hq_atlas.jpg"):
+	if not ResourceLoader.exists("res://assets/icons/mehrshekan_icon.jpg") or not ResourceLoader.exists("res://assets/backgrounds/azarkuh_hq.jpg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_platform_strip.jpg") or not ResourceLoader.exists("res://assets/props/azarkuh_world_props.jpg") or not ResourceLoader.exists("res://assets/enemies/memory_wraith_hq_atlas.jpg") or not ResourceLoader.exists("res://assets/props/seal_shrine_sprite.jpg") or not ResourceLoader.exists("res://assets/collectibles/memory_blossom_sprite.jpg"):
 		push_error("Smoke test failed: required 0.9 art files are missing.")
 		quit(1)
 		return
@@ -114,6 +114,16 @@ func _run_smoke_test() -> void:
 	game.call("_on_cinematic_finished")
 
 	var player = game.get("player")
+	await create_timer(0.42).timeout
+	if player == null or player.global_position.y > 680.0 or player.health != player.max_health:
+		push_error("Smoke test failed: the hero did not settle safely onto the starting ground.")
+		quit(1)
+		return
+	var player_camera: Camera2D = player.get_node_or_null("Camera2D")
+	if player_camera == null or player_camera.limit_bottom < 1100:
+		push_error("Smoke test failed: camera is still pinned to the lower screen edge.")
+		quit(1)
+		return
 	var fixed_background: TextureRect = game.get("background_texture_rect")
 	if fixed_background == null or fixed_background.texture == null:
 		push_error("Smoke test failed: painted parallax background is missing.")
@@ -137,8 +147,13 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 	var switch_button = game.get("character_switch_button")
-	if switch_button == null or switch_button.text != "کنترل ترمه":
+	if switch_button == null or switch_button.text != "ترمه":
 		push_error("Smoke test failed: the touch character-switch control is missing.")
+		quit(1)
+		return
+	var switch_style = switch_button.get_theme_stylebox("normal")
+	if not switch_style is StyleBoxFlat or switch_style.corner_radius_top_left < 18:
+		push_error("Smoke test failed: touch controls are not using the rounded natural button skin.")
 		quit(1)
 		return
 	var tarme_sprite = player.get_node_or_null("TarmeVisual/CharacterSprite")
@@ -176,12 +191,44 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: ground platforms are not using the new stone tile art.")
 		quit(1)
 		return
+	var floor_intervals: Array = []
+	for platform in phase_platforms:
+		if bool(platform.get_meta("is_ground_segment", false)):
+			var collision = platform.get_node_or_null("CollisionShape2D")
+			if collision and collision.shape is RectangleShape2D:
+				var width := (collision.shape as RectangleShape2D).size.x
+				floor_intervals.append([platform.position.x - width * 0.5, platform.position.x + width * 0.5])
+	if floor_intervals.size() < 4:
+		push_error("Smoke test failed: safe continuous ground segments are missing.")
+		quit(1)
+		return
+	floor_intervals.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+	var floor_end := float(floor_intervals[0][1])
+	if float(floor_intervals[0][0]) > 0.0:
+		push_error("Smoke test failed: the starting floor begins after the player spawn.")
+		quit(1)
+		return
+	for interval in floor_intervals:
+		if float(interval[0]) > floor_end + 1.0:
+			push_error("Smoke test failed: there is a deadly gap in the main ground route.")
+			quit(1)
+			return
+		floor_end = maxf(floor_end, float(interval[1]))
+	if floor_end < 3680.0:
+		push_error("Smoke test failed: the safe main route ends before the chapter exit.")
+		quit(1)
+		return
 	var prop_count := 0
 	for child in game.get_children():
 		if child.name.begins_with("AzarkuhProp_"):
 			prop_count += 1
-	if prop_count < 6:
-		push_error("Smoke test failed: environmental prop set is incomplete.")
+	if prop_count < 10:
+		push_error("Smoke test failed: painted environmental prop set is incomplete.")
+		quit(1)
+		return
+	var pillar_sprite = game.get_node_or_null("AzarkuhProp_2")
+	if pillar_sprite == null or not pillar_sprite is Sprite2D:
+		push_error("Smoke test failed: decorative carved pillars are still geometric placeholders.")
 		quit(1)
 		return
 
@@ -296,6 +343,11 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 	var first_pylon = pylons[0]
+	var shrine_sprite = first_pylon.get_node_or_null("SealShrineArt")
+	if shrine_sprite == null or not shrine_sprite is Sprite2D or first_pylon.find_children("*", "Polygon2D", true, false).size() > 0:
+		push_error("Smoke test failed: seal shrine is not using its painted sprite asset.")
+		quit(1)
+		return
 	var second_pylon = pylons[1]
 	var third_pylon = pylons[2]
 	game.call("_try_activate_seal_pylon", first_pylon.global_position, 1)
@@ -343,14 +395,23 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: defeated enemy did not enter its dissolve animation.")
 		quit(1)
 		return
-	var shard_script: Script = load("res://scripts/collectible.gd")
-	var visual_shard = shard_script.new()
+	var actual_shards: Array = game.get("shards")
+	if actual_shards.is_empty() or actual_shards[0].get_node_or_null("MemoryBloom") == null:
+		push_error("Smoke test failed: memory collectible is still a hand-drawn polygon.")
+		quit(1)
+		return
+	var visual_shard_script: Script = load("res://scripts/collectible.gd")
+	var visual_shard = visual_shard_script.new()
 	game.add_child(visual_shard)
+	if visual_shard.get_node_or_null("MemoryBloom") == null or visual_shard.find_children("*", "Polygon2D", true, false).size() > 0:
+		push_error("Smoke test failed: memory blossom art was not added as a sprite.")
+		quit(1)
+		return
 	visual_shard.call("_on_body_entered", player)
 	if not bool(visual_shard.get("collecting")):
 		push_error("Smoke test failed: memory shard did not start its collection animation.")
 		quit(1)
 		return
-	print("MEHRSHEKAN_SMOKE_TEST_OK: landscape phone UI, corrected atlas crops, responsive movement, playable Tarme, textured platforms, world props, active Wraith, free-roam echoes, staged dialogue, persistent choices and ordered seal puzzle.")
+	print("MEHRSHEKAN_SMOKE_TEST_OK: safe continuous route, vertically tracking camera, responsive touch controls, natural shrine and memory sprites, painted pillars, playable Tarme, active Wraith, free-roam echoes, staged story and seal puzzle.")
 	game.queue_free()
 	quit(0)

@@ -151,7 +151,7 @@ func _build_menu() -> void:
 	var build_tag := Label.new()
 	build_tag.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	build_tag.position = Vector2(36, -42)
-	build_tag.text = "MEHRSHEKAN  •  PROTOTYPE 0.9  •  ARVAN ARCHIVE"
+	build_tag.text = "MEHRSHEKAN  •  PROTOTYPE 0.10  •  ARVAN ARCHIVE"
 	build_tag.add_theme_font_size_override("font_size", 13)
 	build_tag.add_theme_color_override("font_color", Color(0.66, 0.74, 0.78, 0.65))
 	_root.add_child(build_tag)

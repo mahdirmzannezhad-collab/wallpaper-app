@@ -3,32 +3,81 @@ class_name MehrshekanSealPylon
 
 signal activated(pylon_index: int)
 
+const SHRINE_TEXTURE: Texture2D = preload("res://assets/props/seal_shrine_sprite.jpg")
+
 var pylon_index: int = 1
 var required_phase: int = 0
 var current_phase: int = 0
 var active: bool = false
 var _clock: float = 0.0
+var _shrine: Sprite2D
+var _base_y: float = -112.0
+
+func _ready() -> void:
+	_build_shrine()
+	set_process(true)
 
 func configure(number: int, phase_required: int) -> void:
 	pylon_index = maxi(1, number)
 	required_phase = clampi(phase_required, 0, 1)
+	_refresh_appearance()
 	queue_redraw()
 
 func set_phase(value: int) -> void:
 	current_phase = clampi(value, 0, 1)
+	_refresh_appearance()
 	queue_redraw()
 
 func activate() -> void:
 	if active:
 		return
 	active = true
-	queue_redraw()
+	_refresh_appearance()
 	activated.emit(pylon_index)
+
+func _build_shrine() -> void:
+	_shrine = Sprite2D.new()
+	_shrine.name = "SealShrineArt"
+	_shrine.texture = SHRINE_TEXTURE
+	_shrine.centered = true
+	_shrine.position = Vector2(0.0, _base_y)
+	_shrine.scale = Vector2(0.22, 0.22)
+	_shrine.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+void fragment() {
+	vec4 texel = texture(TEXTURE, UV);
+	// Remove only the vivid magenta studio background; keep the dark outline and stone.
+	if (texel.r > 0.55 && texel.b > 0.16 && texel.g < 0.38
+		&& texel.r - texel.g > 0.34 && texel.b - texel.g > 0.12) {
+		texel.a = 0.0;
+	}
+	COLOR = texel;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	_shrine.material = material
+	add_child(_shrine)
+	_refresh_appearance()
+
+func _refresh_appearance() -> void:
+	if not is_instance_valid(_shrine):
+		return
+	var tint := Color("#ffffff")
+	if not active and current_phase != required_phase:
+		tint = Color(0.76, 0.80, 0.90, 1.0)
+	elif active:
+		tint = Color(1.0, 0.98, 0.87, 1.0)
+	_shrine.modulate = tint
 
 func _process(delta: float) -> void:
 	_clock += delta
-	if not active:
-		queue_redraw()
+	if is_instance_valid(_shrine):
+		_shrine.position.y = _base_y + sin(_clock * 1.7) * 1.8
+	queue_redraw()
 
 func _draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(_clock * 2.2)
@@ -36,47 +85,22 @@ func _draw() -> void:
 	var glow := Color("#75ded4") if required_phase == 0 else Color("#c39aff")
 	if active:
 		glow = Color("#f0c77f")
-	var opacity := 0.92 if active else (0.82 if usable else 0.34)
+	var opacity := 0.92 if active else (0.70 if usable else 0.34)
 
-	draw_circle(Vector2(0, 5), 39.0, Color(0.015, 0.02, 0.035, 0.50))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-43, 0), Vector2(-35, -15), Vector2(35, -15),
-		Vector2(43, 0), Vector2(32, 10), Vector2(-32, 10)
-	]), Color("#3a3337"))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-30, -14), Vector2(-25, -142), Vector2(-15, -162),
-		Vector2(15, -162), Vector2(25, -142), Vector2(30, -14)
-	]), Color("#5c5050") if not active else Color("#74604c"))
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-22, -24), Vector2(-18, -135), Vector2(-10, -151),
-		Vector2(10, -151), Vector2(18, -135), Vector2(22, -24)
-	]), Color("#252a33"))
-	draw_line(Vector2(-25, -139), Vector2(25, -139), Color("#a98a60", 0.8), 3.0)
-	draw_line(Vector2(-22, -25), Vector2(-17, -134), Color("#b79a70", 0.55), 2.0)
-	draw_line(Vector2(22, -25), Vector2(17, -134), Color("#b79a70", 0.55), 2.0)
-
-	var centre := Vector2(0, -91)
+	# Soft ground contact and restrained circular aura; the shrine itself is painted art.
+	draw_circle(Vector2(0.0, 1.0), 43.0, Color(0.015, 0.02, 0.035, 0.30))
 	for ring in range(3, 0, -1):
-		var radius := 18.0 + float(ring) * 8.0 + pulse * 2.0
-		draw_arc(centre, radius, 0.0, TAU, 48, Color(glow.r, glow.g, glow.b, opacity * (0.10 + float(ring) * 0.035)), 5.0, true)
-	draw_arc(centre, 26.0, 0.0, TAU, 48, Color(glow.r, glow.g, glow.b, opacity), 3.5, true)
-	draw_colored_polygon(PackedVector2Array([
-		centre + Vector2(0, -18), centre + Vector2(13, 0),
-		centre + Vector2(0, 18), centre + Vector2(-13, 0)
-	]), Color(glow.r, glow.g, glow.b, opacity * (0.72 if active else 0.38 + pulse * 0.18)))
-	draw_circle(centre, 4.5 + pulse * 1.8, Color("#fff2d2", opacity))
-	for rune in range(7):
-		var angle := TAU * float(rune) / 7.0 - PI * 0.5
-		var point := centre + Vector2(cos(angle), sin(angle)) * 39.0
-		draw_line(point, point + Vector2(cos(angle), sin(angle)) * 7.0, Color(glow.r, glow.g, glow.b, opacity * 0.8), 2.2, true)
-		draw_circle(point, 2.4, Color("#f2d6a6", opacity * 0.8))
+		var radius := 31.0 + float(ring) * 11.0 + pulse * 2.0
+		draw_arc(Vector2(0.0, -115.0), radius, 0.0, TAU, 56,
+			Color(glow.r, glow.g, glow.b, opacity * (0.08 + float(ring) * 0.025)), 2.8, true)
+	draw_arc(Vector2(0.0, -115.0), 25.0, 0.0, TAU, 56,
+		Color(glow.r, glow.g, glow.b, opacity * 0.68), 1.8, true)
+	draw_circle(Vector2(0.0, -115.0), 4.0 + pulse * 1.8, Color("#fff4d7", opacity))
+	if active:
+		draw_arc(Vector2(0.0, -115.0), 56.0 + pulse * 7.0, 0.0, TAU, 64,
+			Color(glow.r, glow.g, glow.b, 0.24), 2.5, true)
 
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(-19, -163), Vector2(-12, -176), Vector2(12, -176),
-		Vector2(19, -163), Vector2(0, -154)
-	]), Color("#8b735d"))
 	var font := ThemeDB.fallback_font
 	if font:
-		draw_string(font, Vector2(-5, -181), str(pylon_index), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#f5e2bd"))
-	if active:
-		draw_arc(Vector2(0, -89), 52.0 + pulse * 8.0, 0.0, TAU, 56, Color(glow.r, glow.g, glow.b, 0.28), 3.0, true)
+		draw_string(font, Vector2(-4.5, -226.0), str(pylon_index),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("#f5e2bd"))
