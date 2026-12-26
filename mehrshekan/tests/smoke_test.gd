@@ -281,8 +281,8 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 	var journal: Label = game.get("objective_label")
-	if journal == null or journal.text.find("پژواک") == -1:
-		push_error("Smoke test failed: quest objective did not update after meeting Mahdokht.")
+	if journal == null or journal.text.find("نشان") == -1:
+		push_error("Smoke test failed: quest objective did not advance to the seal sequence after Mahdokht follow-up.")
 		quit(1)
 		return
 	var vardan = game.get("vardan_npc")
