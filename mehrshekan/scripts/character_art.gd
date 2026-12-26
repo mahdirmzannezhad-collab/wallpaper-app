@@ -73,7 +73,7 @@ func _crossfade_motion(value: String) -> void:
 		ghost.offset = _animated.offset
 		ghost.scale = _animated.scale
 		ghost.flip_h = _animated.flip_h
-		ghost.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ghost.material = _animated.material
 		ghost.modulate = _animated.modulate
 		ghost.z_index = -1
@@ -126,7 +126,7 @@ func _rebuild_visual() -> void:
 
 	_animated = AnimatedSprite2D.new()
 	_animated.name = "CharacterSprite"
-	_animated.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_animated.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_animated.sprite_frames = _build_frames()
 	_animated.centered = true
 	_animated.flip_h = facing < 0

@@ -16,8 +16,14 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: Android landscape orientation or expanded viewport scaling is not configured.")
 		quit(1)
 		return
-	if not ResourceLoader.exists("res://assets/icons/mehrshekan_icon.jpg") or not ResourceLoader.exists("res://assets/backgrounds/azarkuh_hq.jpg"):
-		push_error("Smoke test failed: upgraded icon or high-resolution background is missing.")
+	if not InputMap.has_action("switch_character") or not InputMap.has_action("move_down"):
+		push_error("Smoke test failed: keyboard alternate-character controls are missing.")
+		quit(1)
+		return
+		quit(1)
+		return
+	if not ResourceLoader.exists("res://assets/icons/mehrshekan_icon.jpg") or not ResourceLoader.exists("res://assets/backgrounds/azarkuh_hq.jpg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_platform_strip.jpg") or not ResourceLoader.exists("res://assets/props/azarkuh_world_props.jpg") or not ResourceLoader.exists("res://assets/enemies/memory_wraith_hq_atlas.jpg"):
+		push_error("Smoke test failed: required 0.9 art files are missing.")
 		quit(1)
 		return
 	var menu = game.get("main_menu")
@@ -85,7 +91,7 @@ func _run_smoke_test() -> void:
 		return
 
 	# Advance from the opening line to the authored two-option choice.
-	for _step in range(6):
+	for _step in range(4):
 		cinematic.call("_advance_to_next_line")
 
 	var choice_buttons: Array = cinematic.get("_choice_buttons")
@@ -105,6 +111,7 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: selected story branch was not saved by the main scene.")
 		quit(1)
 		return
+	game.call("_on_cinematic_finished")
 
 	var player = game.get("player")
 	var fixed_background: TextureRect = game.get("background_texture_rect")
@@ -124,6 +131,14 @@ func _run_smoke_test() -> void:
 		return
 	if hero_art.sprite_frames.get_frame_count("idle") != 4 or hero_art.sprite_frames.get_frame_count("run") != 4:
 		push_error("Smoke test failed: Aatrin HQ atlas is not wired to the four-frame idle/run loops.")
+	var aatrin_frame := hero_art.sprite_frames.get_frame_texture("idle", 0) as AtlasTexture
+	if aatrin_frame == null or aatrin_frame.region.size != Vector2(392.0, 392.0):
+		push_error("Smoke test failed: Aatrin sprite atlas cell dimensions do not match the imported art.")
+		quit(1)
+		return
+	var switch_button = game.get("character_switch_button")
+	if switch_button == null or switch_button.text != "کنترل ترمه":
+		push_error("Smoke test failed: the touch character-switch control is missing.")
 		quit(1)
 		return
 	var tarme_sprite = player.get_node_or_null("TarmeVisual/CharacterSprite")
@@ -131,8 +146,13 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: Tarme HQ flight cycle is not wired.")
 		quit(1)
 		return
-	if tarme_sprite.texture_filter != CanvasItem.TEXTURE_FILTER_LINEAR:
-		push_error("Smoke test failed: character sprites are not using linear filtering.")
+	var tarme_frame := tarme_sprite.sprite_frames.get_frame_texture("idle", 0) as AtlasTexture
+	if tarme_frame == null or tarme_frame.region.size != Vector2(392.0, 392.0):
+		push_error("Smoke test failed: Tarme sprite atlas cell dimensions do not match the imported art.")
+		quit(1)
+		return
+	if tarme_sprite.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST:
+		push_error("Smoke test failed: pixel-art sprites are not using crisp nearest filtering.")
 		quit(1)
 		return
 	var npc = game.get("mahdokht_npc")
@@ -145,13 +165,109 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: Mahdokht is not using the story sprite atlas.")
 		quit(1)
 		return
+	# Terrain should be image-driven, not geometric placeholder polygons.
+	var phase_platforms := game.get_tree().get_nodes_in_group("phase_platforms")
+	if phase_platforms.size() < 16:
+		push_error("Smoke test failed: traversal platform layout is too small.")
+		quit(1)
+		return
+	var first_surface = phase_platforms[0].get_node_or_null("StonePlatformTexture")
+	if first_surface == null or first_surface.texture == null:
+		push_error("Smoke test failed: ground platforms are not using the new stone tile art.")
+		quit(1)
+		return
+	var prop_count := 0
+	for child in game.get_children():
+		if child.name.begins_with("AzarkuhProp_"):
+			prop_count += 1
+	if prop_count < 6:
+		push_error("Smoke test failed: environmental prop set is incomplete.")
+		quit(1)
+		return
+
+	# The enemy atlas must contain separate hover, charge and dissolve loops.
+	var initial_enemies: Array = game.get("enemies")
+	if initial_enemies.is_empty():
+		push_error("Smoke test failed: spectral enemies are missing.")
+		quit(1)
+		return
+	var test_wraith = initial_enemies[0].get_node_or_null("WraithSprite")
+	if test_wraith == null or test_wraith.sprite_frames.get_frame_count("hover") != 4 or test_wraith.sprite_frames.get_frame_count("charge") != 4 or test_wraith.sprite_frames.get_frame_count("dissolve") != 4:
+		push_error("Smoke test failed: enemy action and dissolve animations are not wired.")
+		quit(1)
+		return
+
+	# Verify switching to playable Tarme and back to Aatrin is real and reversible.
+	player.call("switch_character")
+	if not bool(player.get("is_flying_mode")):
+		push_error("Smoke test failed: Tarme cannot become the active playable character.")
+		quit(1)
+		return
+	await create_timer(0.70).timeout
+	player.call("switch_character")
+	if bool(player.get("is_flying_mode")):
+		push_error("Smoke test failed: switching back to Aatrin did not work.")
+		quit(1)
+		return
+
 	player.global_position = npc.global_position
 	game.call("_on_interact_pressed")
 	if not bool(game.get("has_met_mahdokht")):
 		push_error("Smoke test failed: meeting Mahdokht did not advance the story.")
 		quit(1)
 		return
-	game.call("_on_story_choice_selected", "ask_guardians")
+	var mahdokht_cinematic = game.get("cinematic")
+	for _step in range(3):
+		mahdokht_cinematic.call("_advance_to_next_line")
+	var mahdokht_choices: Array = mahdokht_cinematic.get("_choice_buttons")
+	if mahdokht_choices.size() != 2:
+		push_error("Smoke test failed: Mahdokht's clue choice did not appear.")
+		quit(1)
+		return
+	mahdokht_cinematic.call("_choose_option", 1)
+	if str(game.get("mahdokht_clue")) != "ask_guardians":
+		push_error("Smoke test failed: the selected guardian clue was not recorded.")
+		quit(1)
+		return
+	game.call("_on_cinematic_finished")
+
+	# Memory echoes now enter the journal without stopping movement for another full dialogue.
+	game.call("_on_shard_collected")
+	if game.get("cinematic") != null:
+		push_error("Smoke test failed: collecting a memory echo should not force a dialogue cinematic.")
+		quit(1)
+		return
+	var saved_echoes: Array = game.get("journal_memories")
+	if saved_echoes.size() != 1:
+		push_error("Smoke test failed: collected echo was not recorded in the journal.")
+		quit(1)
+		return
+	game.set("memory_count", 3)
+	npc.global_position = player.global_position
+	game.call("_update_story_interaction")
+	var interaction_button = game.get("interaction_button")
+	if interaction_button == null or not interaction_button.visible:
+		push_error("Smoke test failed: return conversation with Mahdokht did not unlock.")
+		quit(1)
+		return
+	game.call("_on_interact_pressed")
+	var followup = game.get("cinematic")
+	if followup == null or followup.get("_lines").is_empty():
+		push_error("Smoke test failed: the post-echo story conversation is missing.")
+		quit(1)
+		return
+	for _step in range(2):
+		followup.call("_advance_to_next_line")
+	var followup_buttons: Array = followup.get("_choice_buttons")
+	if followup_buttons.size() != 2:
+		push_error("Smoke test failed: Mahdokht's follow-up choice is missing.")
+		quit(1)
+		return
+	followup.call("_choose_option", 0)
+	if not bool(game.get("mahdokht_followup_done")):
+		push_error("Smoke test failed: Mahdokht follow-up choice did not unlock the next quest stage.")
+		quit(1)
+		return
 	game.call("_on_cinematic_finished")
 	var background_before_move := fixed_background.position.x
 	player.global_position.x += 720.0
@@ -160,8 +276,8 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: the painted parallax panorama did not scroll within its safe bounds.")
 		quit(1)
 		return
-	if str(game.get("mahdokht_clue")) != "ask_guardians":
-		push_error("Smoke test failed: Mahdokht's second choice was not stored.")
+	if str(game.get("mahdokht_clue")) != "ask_guardians" or not bool(game.get("mahdokht_followup_done")):
+		push_error("Smoke test failed: Mahdokht's clue or return conversation choice was not stored.")
 		quit(1)
 		return
 	var journal: Label = game.get("objective_label")
@@ -199,7 +315,6 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: the ordered bright-shadow-bright seal puzzle did not complete.")
 		quit(1)
 		return
-	game.set("memory_count", 3)
 	game.call("_update_vardan_presence")
 	if not vardan.visible:
 		push_error("Smoke test failed: Vardan did not appear after the story requirements were met.")
@@ -236,6 +351,6 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: memory shard did not start its collection animation.")
 		quit(1)
 		return
-	print("MEHRSHEKAN_SMOKE_TEST_OK: fixed backdrop, story, ordered seal puzzle, character FX, enemy dissolve and shard collection.")
+	print("MEHRSHEKAN_SMOKE_TEST_OK: landscape phone UI, corrected atlas crops, responsive movement, playable Tarme, textured platforms, world props, active Wraith, free-roam echoes, staged dialogue, persistent choices and ordered seal puzzle.")
 	game.queue_free()
 	quit(0)

@@ -10,6 +10,8 @@ const WorldAtmosphere = preload("res://scripts/world_atmosphere.gd")
 const MainMenuScript = preload("res://scripts/main_menu.gd")
 const CharacterArt = preload("res://scripts/character_art.gd")
 const AZARKUH_BACKGROUND: Texture2D = preload("res://assets/backgrounds/azarkuh_hq.jpg")
+const PLATFORM_ATLAS: Texture2D = preload("res://assets/tiles/azarkuh_platform_strip.jpg")
+const WORLD_PROPS_ATLAS: Texture2D = preload("res://assets/props/azarkuh_world_props.jpg")
 
 const LEVEL_END := 3680.0
 const REQUIRED_SHARDS := 3
@@ -24,10 +26,16 @@ var mahdokht_npc: Node2D
 var vardan_npc: Node2D
 var vardan_revealed: bool = false
 var interaction_button: Button
+var character_switch_button: Button
+var flight_down_button: Button
 var objective_label: Label
 var journal_panel: PanelContainer
 var journal_text: Label
 var has_met_mahdokht: bool = false
+var mahdokht_followup_done: bool = false
+var followup_choice: String = "ask_rasta_choice"
+var journal_memories: Array[String] = []
+var background_scroll_position: Vector2 = Vector2(-315.0, -150.0)
 var vardan_confronted: bool = false
 var finale_started: bool = false
 var finish_after_cinematic: bool = false
@@ -61,6 +69,7 @@ var player_start := Vector2(115, 590)
 func _ready() -> void:
 	_load_save()
 	_build_background()
+	_build_world_props()
 	_build_level()
 	_build_player()
 	_build_story_npc()
@@ -122,6 +131,10 @@ func _process(delta: float) -> void:
 				player.global_position.x = LEVEL_END - 90.0
 				player.velocity.x = 0.0
 				_show_message("مُهر نام هنوز تاریک است؛ سه پژواک خاطره دیگر لازم داری.")
+			elif not mahdokht_followup_done:
+				player.global_position.x = LEVEL_END - 90.0
+				player.velocity.x = 0.0
+				_show_message("پیش از دروازه، نتیجه پژواک‌ها را به ماه‌دخت برسان.")
 			elif pylon_count < seal_pylons.size():
 				player.global_position.x = LEVEL_END - 90.0
 				player.velocity.x = 0.0
@@ -132,7 +145,7 @@ func _process(delta: float) -> void:
 					vardan_npc.call("set_expression", "worried")
 				vardan_confronted = true
 				_save_story_state()
-				_play_cinematic(ChapterOneDialogue.get_vardan_lines(mahdokht_clue))
+				_play_cinematic(ChapterOneDialogue.get_vardan_lines(mahdokht_clue, followup_choice))
 			elif not finale_started:
 				finale_started = true
 				finish_after_cinematic = true
@@ -140,7 +153,7 @@ func _process(delta: float) -> void:
 				_play_cinematic(ChapterOneDialogue.get_seal_reveal_lines(selected_response, mahdokht_clue))
 		_update_hud()
 		_check_enemy_contact()
-	_update_background_scroll()
+	_update_background_scroll(delta)
 	queue_redraw()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -148,15 +161,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		_toggle_pause()
 
 func _build_background() -> void:
-	# Screen-space painted scenery shifts at a slower rate than the camera for a restrained parallax effect.
 	background_layer = CanvasLayer.new()
 	background_layer.layer = -20
 	add_child(background_layer)
 	background_texture_rect = _make_background_strip()
-	background_texture_rect.position = Vector2(-210.0, _background_vertical_offset())
+	background_texture_rect.position = Vector2(-315.0, _background_vertical_offset())
+	background_scroll_position = background_texture_rect.position
 	background_layer.add_child(background_texture_rect)
 	var background_shade := ColorRect.new()
-	background_shade.color = Color(0.012, 0.022, 0.041, 0.16)
+	background_shade.color = Color(0.012, 0.022, 0.041, 0.12)
 	background_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background_layer.add_child(background_shade)
@@ -171,7 +184,8 @@ func _make_background_strip() -> TextureRect:
 	strip.texture = AZARKUH_BACKGROUND
 	strip.position = Vector2.ZERO
 	var viewport_size := get_viewport_rect().size
-	strip.size = Vector2(viewport_size.x + 420.0, (viewport_size.x + 420.0) * 9.0 / 16.0)
+	var strip_width := viewport_size.x + 630.0
+	strip.size = Vector2(strip_width, strip_width * 9.0 / 16.0)
 	strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	strip.stretch_mode = TextureRect.STRETCH_SCALE
 	strip.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -180,16 +194,20 @@ func _make_background_strip() -> TextureRect:
 
 func _background_vertical_offset() -> float:
 	var viewport_size := get_viewport_rect().size
-	var image_height := (viewport_size.x + 420.0) * 9.0 / 16.0
+	var image_height := (viewport_size.x + 630.0) * 9.0 / 16.0
 	return (viewport_size.y - image_height) * 0.5
 
-func _update_background_scroll() -> void:
+func _update_background_scroll(delta: float) -> void:
 	if not is_instance_valid(background_texture_rect):
 		return
 	var world_x := player.global_position.x if is_instance_valid(player) else player_start.x
 	var travel := clampf(world_x - player_start.x, 0.0, LEVEL_END - player_start.x)
-	# Wide overscan plus a restrained camera drift fills expanded landscape viewports without exposed edges.
-	background_texture_rect.position.x = -210.0 - travel * 0.055
+	var target_x := -315.0 - travel * 0.085
+	var player_y := player.global_position.y if is_instance_valid(player) else player_start.y
+	var target_y := _background_vertical_offset() - clampf(player_y - player_start.y, -170.0, 170.0) * 0.035
+	var blend := 1.0 - exp(-delta * 5.5)
+	background_scroll_position = background_scroll_position.lerp(Vector2(target_x, target_y), blend)
+	background_texture_rect.position = background_scroll_position
 
 func _update_background_tint() -> void:
 	var tint := Color(0.78, 0.75, 0.94, 1.0) if phase == 1 else Color(1.0, 0.96, 0.87, 1.0)
@@ -197,32 +215,44 @@ func _update_background_tint() -> void:
 		background_texture_rect.modulate = tint
 
 func _build_level() -> void:
-	_add_platform(0, 720, 780, 110, -1, Color(0.18,0.22,0.25))
-	_add_platform(840, 720, 680, 110, -1, Color(0.18,0.22,0.25))
-	_add_platform(1580, 720, 660, 110, -1, Color(0.18,0.22,0.25))
-	_add_platform(2300, 720, 680, 110, -1, Color(0.18,0.22,0.25))
-	_add_platform(3030, 720, 1360, 110, -1, Color(0.18,0.22,0.25))
-	_add_platform(380, 545, 160, 24, 0, Color(0.35,0.57,0.56))
-	_add_platform(1050, 535, 155, 24, 0, Color(0.35,0.57,0.56))
-	_add_platform(1780, 535, 170, 24, 0, Color(0.35,0.57,0.56))
-	_add_platform(2640, 535, 185, 24, 0, Color(0.35,0.57,0.56))
-	_add_platform(620, 470, 140, 22, 1, Color(0.50,0.30,0.70))
-	_add_platform(1300, 440, 150, 22, 1, Color(0.50,0.30,0.70))
-	_add_platform(2110, 465, 170, 22, 1, Color(0.50,0.30,0.70))
-	_add_platform(2850, 445, 170, 22, 1, Color(0.50,0.30,0.70))
-	_add_enemy(Vector2(520, 610), 0, 430, 650)
-	_add_enemy(Vector2(930, 610), 1, 850, 1120)
-	_add_enemy(Vector2(1700, 610), 0, 1600, 1930)
-	_add_enemy(Vector2(2460, 610), 1, 2340, 2640)
-	_add_enemy(Vector2(3260, 610), 0, 3100, 3450)
-	_add_shard(Vector2(455, 500), 0)
-	_add_shard(Vector2(1375, 395), 1)
-	_add_shard(Vector2(2195, 420), 1)
-	_add_shard(Vector2(2780, 475), 0)
-	_add_shard(Vector2(3440, 590), 0)
-	_add_seal_pylon(Vector2(960, 650), 0, 1)
-	_add_seal_pylon(Vector2(2250, 650), 1, 2)
-	_add_seal_pylon(Vector2(3160, 650), 0, 3)
+	# Six ground islands create meaningful gaps and landing choices.
+	_add_platform(0, 720, 700, 110, -1, Color.WHITE)
+	_add_platform(790, 720, 480, 110, -1, Color.WHITE)
+	_add_platform(1365, 720, 445, 110, -1, Color.WHITE)
+	_add_platform(1905, 720, 485, 110, -1, Color.WHITE)
+	_add_platform(2490, 720, 500, 110, -1, Color.WHITE)
+	_add_platform(3090, 720, 840, 110, -1, Color.WHITE)
+
+	# Ledges alternate between the two worlds.
+	_add_platform(430, 575, 170, 24, 0, Color.WHITE)
+	_add_platform(700, 500, 160, 24, 1, Color.WHITE)
+	_add_platform(1010, 565, 175, 24, 0, Color.WHITE)
+	_add_platform(1285, 505, 165, 24, 1, Color.WHITE)
+	_add_platform(1580, 450, 180, 24, 1, Color.WHITE)
+	_add_platform(1835, 555, 175, 24, 0, Color.WHITE)
+	_add_platform(2145, 485, 180, 24, 1, Color.WHITE)
+	_add_platform(2420, 555, 190, 24, 0, Color.WHITE)
+	_add_platform(2715, 455, 180, 24, 1, Color.WHITE)
+	_add_platform(2995, 535, 190, 24, 0, Color.WHITE)
+	_add_platform(3285, 455, 185, 24, 1, Color.WHITE)
+	_add_platform(3550, 555, 180, 24, 0, Color.WHITE)
+
+	_add_enemy(Vector2(525, 610), 0, 445, 625)
+	_add_enemy(Vector2(1125, 610), 1, 1030, 1210)
+	_add_enemy(Vector2(1730, 610), 0, 1640, 1810)
+	_add_enemy(Vector2(2270, 610), 1, 2190, 2350)
+	_add_enemy(Vector2(2820, 610), 0, 2740, 2925)
+	_add_enemy(Vector2(3420, 610), 1, 3320, 3520)
+
+	_add_shard(Vector2(760, 435), 1)
+	_add_shard(Vector2(1640, 385), 1)
+	_add_shard(Vector2(2790, 390), 1)
+	_add_shard(Vector2(1200, 515), 0)
+	_add_shard(Vector2(3370, 500), 0)
+
+	_add_seal_pylon(Vector2(980, 650), 0, 1)
+	_add_seal_pylon(Vector2(2200, 650), 1, 2)
+	_add_seal_pylon(Vector2(3170, 650), 0, 3)
 	_update_phase_objects()
 
 func _add_platform(x: float, y: float, w: float, h: float, required_phase: int, tint: Color) -> void:
@@ -235,45 +265,76 @@ func _add_platform(x: float, y: float, w: float, h: float, required_phase: int, 
 	shape.size = Vector2(w, h)
 	collision.shape = shape
 	collision.one_way_collision = required_phase != -1
-	collision.one_way_collision_margin = 14.0
+	collision.one_way_collision_margin = 12.0
 	body.add_child(collision)
-	var polygon := Polygon2D.new()
-	polygon.polygon = PackedVector2Array([Vector2(-w/2,-h/2),Vector2(w/2,-h/2),Vector2(w/2,h/2),Vector2(-w/2,h/2)])
-	polygon.color = tint
-	body.add_child(polygon)
-	var top_lip := Polygon2D.new()
-	top_lip.polygon = PackedVector2Array([Vector2(-w/2,-h/2),Vector2(w/2,-h/2),Vector2(w/2,-h/2+5),Vector2(-w/2,-h/2+5)])
-	top_lip.color = tint.lightened(0.34)
-	body.add_child(top_lip)
-	var lower_shadow := Polygon2D.new()
-	lower_shadow.polygon = PackedVector2Array([Vector2(-w/2,h/2-6),Vector2(w/2,h/2-6),Vector2(w/2,h/2),Vector2(-w/2,h/2)])
-	lower_shadow.color = tint.darkened(0.32)
-	body.add_child(lower_shadow)
-	var edge := Line2D.new()
-	edge.points = PackedVector2Array([Vector2(-w/2,-h/2),Vector2(w/2,-h/2)])
-	edge.width = 4.0
-	edge.default_color = tint.lightened(0.50)
-	body.add_child(edge)
-	# Fine vertical seams and small chisel marks break the slab into readable stone blocks.
-	var seam_count: int = maxi(2, int(w / 96.0))
-	for seam in range(1, seam_count):
-		var seam_x: float = -w * 0.5 + w * float(seam) / float(seam_count)
-		var seam_line := Line2D.new()
-		seam_line.points = PackedVector2Array([Vector2(seam_x, -h/2 + 8), Vector2(seam_x, h/2 - 4)])
-		seam_line.width = 1.4
-		seam_line.default_color = Color(0.035, 0.045, 0.06, 0.34)
-		body.add_child(seam_line)
-		var chisel := Line2D.new()
-		chisel.points = PackedVector2Array([Vector2(seam_x + 5, -h/2 + 10), Vector2(seam_x + 12, -h/2 + 13)])
-		chisel.width = 1.3
-		chisel.default_color = tint.lightened(0.46)
-		body.add_child(chisel)
-	var bottom_edge := Line2D.new()
-	bottom_edge.points = PackedVector2Array([Vector2(-w/2,h/2-1),Vector2(w/2,h/2-1)])
-	bottom_edge.width = 2.0
-	bottom_edge.default_color = tint.darkened(0.46)
-	body.add_child(bottom_edge)
+
+	var platform_atlas := AtlasTexture.new()
+	platform_atlas.atlas = PLATFORM_ATLAS
+	platform_atlas.region = Rect2(0.0, 310.0, 1024.0, 150.0)
+	var surface := TextureRect.new()
+	surface.name = "StonePlatformTexture"
+	surface.texture = platform_atlas
+	surface.position = Vector2(-w * 0.5, -h * 0.5)
+	surface.size = Vector2(w, maxf(54.0, h * 2.6))
+	surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	surface.stretch_mode = TextureRect.STRETCH_SCALE
+	surface.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if required_phase == 1:
+		surface.modulate = Color(0.76, 0.82, 1.0, 1.0)
+	elif required_phase == 0:
+		surface.modulate = Color(1.0, 0.98, 0.87, 1.0)
+	else:
+		surface.modulate = Color.WHITE
+	body.add_child(surface)
 	add_child(body)
+
+func _build_world_props() -> void:
+	_add_world_prop(0, Vector2(900.0, 590.0), Vector2(0.52, 0.52), -1)
+	_add_world_prop(1, Vector2(1500.0, 365.0), Vector2(0.34, 0.34), -2)
+	_add_world_prop(2, Vector2(2050.0, 610.0), Vector2(0.46, 0.46), -1)
+	_add_world_prop(3, Vector2(2490.0, 625.0), Vector2(0.34, 0.34), -1)
+	_add_world_prop(4, Vector2(2860.0, 628.0), Vector2(0.34, 0.34), -1)
+	_add_world_prop(5, Vector2(3410.0, 650.0), Vector2(0.42, 0.42), -1)
+
+func _add_world_prop(index: int, world_position: Vector2, prop_scale: Vector2, depth: int) -> void:
+	var regions: Array[Rect2] = [
+		Rect2(0.0, 0.0, 420.0, 512.0),
+		Rect2(420.0, 0.0, 300.0, 512.0),
+		Rect2(720.0, 0.0, 304.0, 512.0),
+		Rect2(0.0, 512.0, 341.0, 512.0),
+		Rect2(341.0, 512.0, 341.0, 512.0),
+		Rect2(682.0, 512.0, 342.0, 512.0)
+	]
+	var atlas := AtlasTexture.new()
+	atlas.atlas = WORLD_PROPS_ATLAS
+	atlas.region = regions[clampi(index, 0, regions.size() - 1)]
+	var prop := Sprite2D.new()
+	prop.name = "AzarkuhProp_%d" % index
+	prop.texture = atlas
+	prop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	prop.position = world_position
+	prop.scale = prop_scale
+	prop.z_index = depth
+	var shader := Shader.new()
+	shader.code = """
+shader_type canvas_item;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV);
+	float hi = max(max(c.r, c.g), c.b);
+	float lo = min(min(c.r, c.g), c.b);
+	float saturation = hi - lo;
+	float luminance = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+	if (saturation < 0.13 && luminance > 0.56) {
+		c.a = 0.0;
+	}
+	COLOR = c;
+}
+"""
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	prop.material = material
+	add_child(prop)
 
 func _build_player() -> void:
 	player = PlayerSceneScript.new() as MehrshekanPlayer
@@ -281,10 +342,19 @@ func _build_player() -> void:
 	player.pulse_requested.connect(_on_player_pulse)
 	player.shift_requested.connect(_on_world_shift)
 	player.player_hurt.connect(_on_player_hurt)
+	player.character_switched.connect(_on_player_character_switched)
 	add_child(player)
 	for enemy in enemies:
 		if is_instance_valid(enemy):
 			enemy.target = player
+
+func _on_player_character_switched(character_name: String) -> void:
+	if character_switch_button:
+		character_switch_button.text = "بازگشت به آترین" if player and player.is_flying_mode else "کنترل ترمه"
+	if flight_down_button:
+		flight_down_button.visible = player != null and player.is_flying_mode
+	_show_message("اکنون کنترل %s را در دست داری." % character_name)
+	_update_hud()
 
 func _build_story_npc() -> void:
 	mahdokht_npc = CharacterArt.new()
@@ -340,17 +410,20 @@ func _update_story_interaction() -> void:
 			interaction_button.visible = false
 		return
 	_update_vardan_presence()
-	var close_enough := player.global_position.distance_to(mahdokht_npc.global_position) <= 150.0
-	var can_talk := close_enough and not has_met_mahdokht
+	var close_enough := player.global_position.distance_to(mahdokht_npc.global_position) <= 165.0
+	var first_meeting := not has_met_mahdokht
+	var return_meeting := has_met_mahdokht and memory_count >= REQUIRED_SHARDS and not mahdokht_followup_done
+	var can_talk := close_enough and (first_meeting or return_meeting)
 	if interaction_button:
 		interaction_button.visible = can_talk
+		interaction_button.text = "گفت‌وگو" if first_meeting else "گزارش پژواک‌ها"
 	if can_talk and Input.is_action_just_pressed("interact"):
 		_on_interact_pressed()
 
 func _update_vardan_presence() -> void:
 	if not is_instance_valid(vardan_npc):
 		return
-	var should_show := has_met_mahdokht and memory_count >= REQUIRED_SHARDS and pylon_count >= seal_pylons.size() and not finale_started
+	var should_show := has_met_mahdokht and mahdokht_followup_done and memory_count >= REQUIRED_SHARDS and pylon_count >= seal_pylons.size() and not finale_started
 	if should_show and not vardan_revealed:
 		vardan_revealed = true
 		vardan_npc.visible = true
@@ -361,17 +434,21 @@ func _update_vardan_presence() -> void:
 		vardan_npc.modulate = Color(1, 1, 1, 0.98 if phase == 1 else 0.28)
 
 func _on_interact_pressed() -> void:
-	if has_met_mahdokht or not is_instance_valid(mahdokht_npc) or not player:
+	if not is_instance_valid(mahdokht_npc) or not player:
 		return
 	if player.global_position.distance_to(mahdokht_npc.global_position) > 175.0:
 		return
-	has_met_mahdokht = true
-	mahdokht_npc.call("set_expression", "sad")
 	mahdokht_npc.call("set_motion", "talk")
 	mahdokht_npc.call("set_talking", true)
-	_save_story_state()
-	_update_objective()
-	_play_cinematic(ChapterOneDialogue.get_mahdokht_lines(selected_response))
+	if not has_met_mahdokht:
+		has_met_mahdokht = true
+		mahdokht_npc.call("set_expression", "sad")
+		_save_story_state()
+		_update_objective()
+		_play_cinematic(ChapterOneDialogue.get_mahdokht_lines(selected_response))
+	elif memory_count >= REQUIRED_SHARDS and not mahdokht_followup_done:
+		mahdokht_npc.call("set_expression", "worried")
+		_play_cinematic(ChapterOneDialogue.get_mahdokht_followup_lines(mahdokht_clue))
 
 func _on_story_choice_selected(choice_id: String) -> void:
 	if choice_id.is_empty():
@@ -380,13 +457,21 @@ func _on_story_choice_selected(choice_id: String) -> void:
 		selected_response = choice_id
 	elif choice_id == "ask_hidden_list" or choice_id == "ask_guardians":
 		mahdokht_clue = choice_id
+	elif choice_id == "ask_rasta_choice" or choice_id == "ask_mahdokht_fear":
+		followup_choice = choice_id
+		mahdokht_followup_done = true
+	elif choice_id == "vardan_rasta" or choice_id == "vardan_yara":
+		followup_choice = choice_id
 	_save_story_state()
 	_update_objective()
+	_update_vardan_presence()
 
 func _save_story_state() -> void:
 	save.set_value("story", "intro_choice", selected_response)
 	save.set_value("story", "mahdocht_clue", mahdokht_clue)
 	save.set_value("story", "mahdocht_met", has_met_mahdokht)
+	save.set_value("story", "mahdokht_followup_done", mahdokht_followup_done)
+	save.set_value("story", "followup_choice", followup_choice)
 	save.set_value("story", "vardan_confronted", vardan_confronted)
 	save.set_value("story", "finale_started", finale_started)
 	save.save("user://mehrshekan_save.cfg")
@@ -395,17 +480,19 @@ func _update_objective() -> void:
 	if not objective_label:
 		return
 	if not has_met_mahdokht:
-		objective_label.text = "هدف: ماه‌دخت را در خرابه‌های آذرکوه پیدا کن."
+		objective_label.text = "هدف: از میان خرابه‌ها عبور کن و ماه‌دخت را پیدا کن."
 	elif memory_count < REQUIRED_SHARDS:
-		objective_label.text = "هدف: سه پژواک خاطره جمع کن تا مُهر دفتر روشن شود."
+		objective_label.text = "هدف: سه پژواک را در سکوهای روشن و سایه پیدا کن."
+	elif not mahdokht_followup_done:
+		objective_label.text = "هدف: به ماه‌دخت برگرد و نتیجه پژواک‌ها را گزارش کن."
 	elif pylon_count < seal_pylons.size():
-		objective_label.text = "هدف: سه نشان سنگی را با پالس نور به ترتیب روشن، سایه، روشن فعال کن."
+		objective_label.text = "هدف: سه نشان را به ترتیب روشن، سایه، روشن با پالس فعال کن."
 	elif not vardan_confronted:
-		objective_label.text = "هدف: به دروازه مُهر نام برس."
+		objective_label.text = "هدف: از پل شکسته عبور کن و نگهبان دروازه را پیدا کن."
 	elif not finale_started:
-		objective_label.text = "هدف: دفتر مُهرشده را باز کن و نام رستا را بیاب."
+		objective_label.text = "هدف: مُهر نام را باز کن و نام رستا را بخوان."
 	else:
-		objective_label.text = "هدف: نام‌های گمشده را به خاطر بسپار."
+		objective_label.text = "هدف: ردّ نام‌های گمشده را دنبال کن."
 
 func _toggle_journal() -> void:
 	if not journal_panel or not started or (cinematic and is_instance_valid(cinematic) and cinematic.visible):
@@ -505,8 +592,9 @@ func _on_seal_pylon_activated(pylon_index: int) -> void:
 	pylon_count += 1
 	phase_energy = minf(100.0, phase_energy + 12.0)
 	_update_hud()
+	_update_objective()
 	_update_vardan_presence()
-	_show_message("نشان سنگی %d از ۳ بیدار شد." % pylon_count)
+	_show_message("نشان سنگی %d از ۳ بیدار شد. مسیر را ادامه بده." % pylon_count)
 
 func _on_enemy_defeated(points: int) -> void:
 	defeated_count += 1
@@ -515,8 +603,15 @@ func _on_enemy_defeated(points: int) -> void:
 func _on_shard_collected() -> void:
 	memory_count += 1
 	phase_energy = minf(100.0, phase_energy + 18.0)
+	var echo_lines := ChapterOneDialogue.get_memory_echo(memory_count, selected_response, mahdokht_clue)
+	if not echo_lines.is_empty():
+		journal_memories.append(str(echo_lines[0].get("text", "")))
 	_update_hud()
-	_play_cinematic(ChapterOneDialogue.get_memory_echo(memory_count, selected_response, mahdokht_clue))
+	_show_message("پژواک خاطره %d از %d ثبت شد؛ به مسیر ادامه بده." % [mini(memory_count, REQUIRED_SHARDS), REQUIRED_SHARDS])
+	if memory_count == REQUIRED_SHARDS and is_instance_valid(mahdokht_npc):
+		mahdokht_npc.position = Vector2(LEVEL_END - 940.0, 665.0)
+		mahdokht_npc.visible = true
+		_show_message("سه پژواک پیدا شد. ماه‌دخت کنار برج شرقی منتظر توست.")
 	_update_objective()
 
 func _check_enemy_contact() -> void:
@@ -652,9 +747,17 @@ func _build_hud() -> void:
 	var spacer2 := Control.new()
 	spacer2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	controls_root.add_child(spacer2)
-	_add_hold_button(controls_root, "پرش", "jump", 104)
+	_add_hold_button(controls_root, "پرش / پرواز", "jump", 116)
+	flight_down_button = _add_hold_button(controls_root, "▼", "move_down", 66)
+	flight_down_button.visible = false
 	_add_tap_button(controls_root, "پالس نور", "pulse", 104)
-	_add_tap_button(controls_root, "تغییر جهان", "world_shift", 128)
+	_add_tap_button(controls_root, "تغییر جهان", "world_shift", 118)
+	character_switch_button = Button.new()
+	character_switch_button.text = "کنترل ترمه"
+	character_switch_button.custom_minimum_size = Vector2(148, 76)
+	character_switch_button.add_theme_font_size_override("font_size", 17)
+	character_switch_button.pressed.connect(player.switch_character)
+	controls_root.add_child(character_switch_button)
 	interaction_button = Button.new()
 	interaction_button.text = "گفت‌وگو"
 	interaction_button.custom_minimum_size = Vector2(136, 76)
@@ -690,7 +793,7 @@ func _build_hud() -> void:
 	dialogue_box.add_child(dialogue_button)
 	dialogue_panel.visible = false
 
-func _add_hold_button(parent: HBoxContainer, caption: String, action: String, width: float) -> void:
+func _add_hold_button(parent: HBoxContainer, caption: String, action: String, width: float) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = Vector2(width, 76)
@@ -698,14 +801,16 @@ func _add_hold_button(parent: HBoxContainer, caption: String, action: String, wi
 	button.button_down.connect(func(): Input.action_press(action))
 	button.button_up.connect(func(): Input.action_release(action))
 	parent.add_child(button)
+	return button
 
-func _add_tap_button(parent: HBoxContainer, caption: String, action: String, width: float) -> void:
+func _add_tap_button(parent: HBoxContainer, caption: String, action: String, width: float) -> Button:
 	var button := Button.new()
 	button.text = caption
 	button.custom_minimum_size = Vector2(width, 76)
-	button.add_theme_font_size_override("font_size", 20)
+	button.add_theme_font_size_override("font_size", 19)
 	button.pressed.connect(_tap_action.bind(action))
 	parent.add_child(button)
+	return button
 
 func _tap_action(action: String) -> void:
 	Input.action_press(action)
@@ -716,7 +821,8 @@ func _update_hud() -> void:
 	if not hud_label or not player:
 		return
 	var hearts := "♥".repeat(player.health) + "♡".repeat(player.max_health - player.health)
-	hud_label.text = "%s   پژواک %d/%d   نشان %d/3   انرژی %d%%   جهان: %s" % [hearts, memory_count, REQUIRED_SHARDS, pylon_count, int(phase_energy), "سایه" if phase == 1 else "روشن"]
+	var active_character := "ترمه" if player.is_flying_mode else "آترین"
+	hud_label.text = "%s   %s   پژواک %d/%d   نشان %d/3   انرژی %d%%   جهان: %s" % [hearts, active_character, memory_count, REQUIRED_SHARDS, pylon_count, int(phase_energy), "سایه" if phase == 1 else "روشن"]
 	_update_objective()
 
 func _show_message(text: String) -> void:
@@ -842,6 +948,8 @@ func _load_save() -> void:
 		selected_response = str(save.get_value("story", "intro_choice", "seek_rasta"))
 		mahdokht_clue = str(save.get_value("story", "mahdocht_clue", "ask_hidden_list"))
 		has_met_mahdokht = bool(save.get_value("story", "mahdocht_met", false))
+		mahdokht_followup_done = bool(save.get_value("story", "mahdokht_followup_done", false))
+		followup_choice = str(save.get_value("story", "followup_choice", "ask_rasta_choice"))
 		vardan_confronted = bool(save.get_value("story", "vardan_confronted", false))
 		var chapter_cleared := bool(save.get_value("progress", "chapter_one_cleared", false))
 		finale_started = chapter_cleared

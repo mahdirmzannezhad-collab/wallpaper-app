@@ -2,91 +2,96 @@ extends RefCounted
 
 static func get_intro_lines() -> Array:
 	return [
-		{"speaker":"rasta","left_character":"aatrin","right_character":"rasta","kind":"dialogue","expression":"worried","text":"آترین... اگر صدایم را می‌شنوی، یعنی ترمه بالاخره بیدار شده. گوش کن؛ وقت زیادی ندارم."},
-		{"speaker":"aatrin","left_character":"aatrin","right_character":"rasta","kind":"thought","expression":"surprised","text":"این صدا... محال است. شش سال است که هیچ‌کس حتی نام رستا را به یاد نمی‌آورد. پس چرا من هنوز صدایش را می‌شناسم؟"},
-		{"speaker":"aatrin","left_character":"aatrin","right_character":"rasta","kind":"dialogue","expression":"determined","text":"رستا! کجایی؟ من همه‌جا دنبالت گشتم. چرا حالا بعد از این همه سال پیام فرستادی؟"},
-		{"speaker":"tarme","left_character":"aatrin","right_character":"tarme","kind":"dialogue","expression":"surprised","text":"پیام ذخیره‌شده شماره هفتاد و دو. هشدار: حافظه ناقص است. مسیر آینه‌سرا در دسترس نیست."},
-		{"speaker":"rasta","left_character":"aatrin","right_character":"rasta","kind":"dialogue","expression":"sad","text":"به خاطراتت اعتماد نکن. مُهر نام را پیدا کن. و آترین... اگر کسی گفت مرا می‌شناسد، پیش از شنیدن حرف‌هایش خوب نگاهش کن."},
-		{"speaker":"aatrin","left_character":"aatrin","right_character":"tarme","kind":"thought","expression":"determined","text":"پس از آذرکوه شروع می‌کنم. این بار جواب را پیدا می‌کنم؛ حتی اگر تمام سرزمین بخواهد دوباره فراموشش کند."},
+		{"speaker":"rasta","left_character":"aatrin","right_character":"rasta","expression":"worried","text":"آترین... صدام رو داری؟ ترمه روشن شده؟"},
+		{"speaker":"aatrin","left_character":"aatrin","right_character":"rasta","kind":"thought","expression":"surprised","text":"رستا؟ شش ساله همه می‌گن تو هیچ‌وقت وجود نداشتی. کجایی؟"},
+		{"speaker":"rasta","left_character":"aatrin","right_character":"rasta","expression":"determined","text":"زیر برج شرقی، مُهر نام رو پیدا کن. تا وقتی روشن نشه، راه آینه‌سرا رو نمی‌بینی. به هرکسی هم اعتماد نکن."},
+		{"speaker":"tarme","left_character":"aatrin","right_character":"tarme","expression":"worried","text":"پیام قطع شد. دو سرنخ باقی مانده؛ دنبال نشانی آینه‌سرا برویم یا حافظه‌ام را بررسی کنیم؟"},
 		{
 			"speaker":"tarme","kind":"choice","expression":"worried",
-			"text":"اتصال ناپایدار است. آخرین پاسخ آترین را ذخیره کنم؟",
+			"text":"کدام سرنخ را اول دنبال کنیم؟",
 			"choices":[
-				{"id":"seek_rasta","text":"اول باید بدانم رستا کجاست.","response":{"speaker":"tarme","kind":"dialogue","expression":"sad","text":"مختصات او پاک شده‌اند؛ اما یک نشانه از آینه‌سرا باقی مانده است. دروازه زیر آذرکوه را پیدا کن."}},
-				{"id":"inspect_tarme","text":"اول حافظه ترمه را بررسی می‌کنم.","response":{"speaker":"tarme","kind":"dialogue","expression":"surprised","text":"درخواست ثبت شد. یک فایل سالم باقی مانده: «مُهر نام». مسیر آن در خرابه‌های آذرکوه آغاز می‌شود."}}
+				{"id":"seek_rasta","text":"ردّ آینه‌سرا را پیدا کنیم.","response":{"speaker":"tarme","expression":"determined","text":"پس از برج شرقی شروع می‌کنیم. شاید مُهر نام مختصات رستا را نگه داشته باشد."}},
+				{"id":"inspect_tarme","text":"اول فایل‌های حافظه تو را بررسی کنیم.","response":{"speaker":"tarme","expression":"surprised","text":"یک فایل سالم پیدا شد: «مُهر نام». مسیرش در خرابه‌های آذرکوه ثبت شده."}}
 			]
-		},
-		{"speaker":"aatrin","kind":"thought","expression":"determined","text":"آذرکوه... پس اولین سرنخ همین‌جاست. این بار اجازه نمی‌دهم حقیقت دوباره پاک شود."}
+		}
 	]
 
 static func get_mahdokht_lines(choice_path: String) -> Array:
-	var opening := "تو هنوز نام رستا را به یاد داری... پس خاموشی بزرگ همه‌چیز را از همه نگرفته است."
+	var opening := "پس واقعاً دنبال رستا می‌گردی. اسمش را سال‌هاست کسی بلند نگفته."
 	if choice_path == "inspect_tarme":
-		opening = "ترمه هنوز روشن است؟ پس رستا راهی پیدا کرده تا بخشی از حافظه‌اش را بیرون از مُهر نگه دارد."
+		opening = "این پرنده را می‌شناسم. رستا همیشه می‌گفت حافظه‌اش از هر قفلی جان‌سخت‌تر است."
 	return [
-		{"speaker":"mahdokht","left_character":"mahdokht","right_character":"aatrin","expression":"surprised","text":opening},
-		{"speaker":"aatrin","left_character":"aatrin","right_character":"mahdokht","expression":"worried","text":"شما رستا را می‌شناسید؟ همه می‌گویند چنین کسی هیچ‌وقت در آذرکوه زندگی نکرده."},
-		{"speaker":"mahdokht","left_character":"mahdokht","right_character":"aatrin","expression":"sad","text":"ماه‌دخت هستم؛ نقشه‌نگار پیشین برج شرقی. نام او را می‌شناختم. من فهرستی را پنهان کردم که قرار بود هیچ‌کس دوباره نبیند."},
-		{"speaker":"aatrin","left_character":"aatrin","right_character":"mahdokht","expression":"angry","text":"پس شما هم بخشی از این فراموشی بوده‌اید؟ چرا کمکش نکردید؟"},
-		{"speaker":"mahdokht","left_character":"mahdokht","right_character":"aatrin","expression":"worried","text":"از ترس. نگهبانان می‌گفتند اگر نام‌ها بازگردند، مرز دو جهان فرو می‌ریزد. حالا دیگر مطمئن نیستم سکوت، نجاتشان داده باشد."},
+		{"speaker":"mahdokht","left_character":"mahdokht","right_character":"aatrin","expression":"worried","text":opening},
+		{"speaker":"aatrin","left_character":"aatrin","right_character":"mahdokht","expression":"angry","text":"شما رستا رو می‌شناسید؟ چرا همه اسمش رو انکار می‌کنن؟"},
+		{"speaker":"mahdokht","left_character":"mahdokht","right_character":"aatrin","expression":"sad","text":"من ماه‌دختم. فهرست نام‌های پاک‌شده رو پنهان کردم؛ ترسیدم باز کردنش دو جهان رو به هم بریزه. حالا می‌خوام اشتباهم رو جبران کنم."},
+		{
+			"speaker":"mahdokht","kind":"choice","expression":"determined",
+			"text":"برای پیدا کردن فهرست فقط یک سرنخ می‌تونم بدم. کدوم رو می‌خوای؟",
+			"choices":[
+				{"id":"ask_hidden_list","text":"جای فهرست رو نشونم بده.","response":{"speaker":"mahdokht","expression":"determined","text":"زیر برج شرقیه. سه پژواک خاطره، قفلش رو بیدار می‌کنن. ردّشون رو در دو جهان دنبال کن."}},
+				{"id":"ask_guardians","text":"بگو چه کسی مُهرها رو ساخته.","response":{"speaker":"mahdokht","expression":"worried","text":"نگهبان هفتم. نشانش حلقه‌ای شکسته با هفت خطه. اسمش پاک شده، اما ردّش روی سنگ‌ها مونده."}}
+			]
+		}
+	]
+
+static func get_mahdokht_followup_lines(clue_path: String) -> Array:
+	var opening := "سه پژواک رو پیدا کردی. حالا مُهرها جواب می‌دن؛ ولی هنوز نمی‌دونیم رستا چرا پشت اون‌ها مونده."
+	if clue_path == "ask_guardians":
+		opening = "نشان حلقه شکسته رو دیدی؟ پس ردّ نگهبان هفتم رو پیدا کردی. فقط مواظب باش؛ اون هنوز به حقیقت خودش مطمئنه."
+	return [
+		{"speaker":"mahdokht","left_character":"mahdokht","right_character":"aatrin","expression":"worried","text":opening},
+		{"speaker":"aatrin","left_character":"aatrin","right_character":"mahdokht","expression":"determined","text":"دیگه نمی‌خوام فقط دنبال نشونه بگردم. باید بدونم رستا خودش مُهر رو انتخاب کرده یا کسی مجبورش کرده."},
 		{
 			"speaker":"mahdokht","kind":"choice","expression":"sad",
-			"text":"می‌توانم فقط یک سرنخ بدهم. چه چیزی را باید بدانی؟",
+			"text":"برای روبه‌رو شدن با نگهبان، کدوم پاسخ برات مهم‌تره؟",
 			"choices":[
-				{"id":"ask_hidden_list","text":"دفتر نام‌ها کجاست؟","response":{"speaker":"mahdokht","expression":"determined","text":"زیر برج شرقی؛ درگاهش فقط در جهان سایه دیده می‌شود. سه پژواک خاطره می‌توانند مُهر روی آن را روشن کنند."}},
-				{"id":"ask_guardians","text":"چه کسی نگهبانان را هدایت می‌کرد؟","response":{"speaker":"mahdokht","expression":"worried","text":"نامش را از دفتر پاک کردند؛ اما نشانش هنوز روی سنگ‌ها مانده: یک حلقه شکسته با هفت خط. اگر دیدی، به صدایی که از آن می‌آید اعتماد نکن."}}
+				{"id":"ask_rasta_choice","text":"چرا رستا خودش رو پشت مُهر نگه داشت؟","response":{"speaker":"mahdokht","expression":"sad","text":"رستا نمی‌خواست کسی رو قربانی کنه. خودش موند تا راهی پیدا کنه که نام‌ها بدون شکستن جهان برگردن."}},
+				{"id":"ask_mahdokht_fear","text":"تو دقیقاً از چی می‌ترسیدی؟","response":{"speaker":"mahdokht","expression":"worried","text":"از وردان. فکر می‌کرد با شکستن مُهرها می‌تونه دخترش یارا رو برگردونه. اما بهای این کار رو دیگران می‌دادن."}}
 			]
-		},
-		{"speaker":"aatrin","kind":"thought","expression":"determined","text":"ماه‌دخت چیزی را پنهان می‌کند؛ اما ترس در صدایش واقعی بود. باید دفتر را پیدا کنم و خودم حقیقت را بخوانم."}
+		}
 	]
 
 static func get_memory_echo(memory_index: int, choice_path: String = "seek_rasta", clue_path: String = "ask_hidden_list") -> Array:
 	var lines := [
-		"این صدا از دل سنگ می‌آید... انگار کسی هنوز آن سوی مُهر بیدار است.",
-		"اگر مُهرها از ما محافظت می‌کنند، چرا صدای زندانی‌ها را می‌شنوم؟",
-		"رستا همیشه می‌گفت هیچ خاطره‌ای بی‌دلیل برنمی‌گردد. باید بفهمم این یکی چه می‌خواهد.",
-		"نام یارا... چرا این اسم را می‌شناسم؟ من هرگز کسی به این نام ندیده‌ام.",
-		"چراغ خاموش را به خاطر بسپار... شاید راهی هست که مجبور نباشیم چیزی را قربانی کنیم."
+		"«نام‌ها گم نمی‌شن؛ فقط کسی نیست که صداشون کنه.»",
+		"«این مُهر از ما محافظت نمی‌کنه؛ خاطره‌ها رو پشت خودش نگه می‌داره.»",
+		"«چراغ خاموش رو به یاد بسپار. شاید راهی غیر از شکستن مُهرها وجود داشته باشه.»",
+		"«حلقه شکسته با هفت خط... این نشان را روی دروازهٔ برج شرقی هم دیده بودم.»",
+		"«صدای یارا از پشت مُهر می‌آید؛ پس وردان هنوز همهٔ حقیقت را نگفته.»"
 	]
 	if choice_path == "inspect_tarme" and memory_index == 1:
-		lines[0] = "ترمه این صدا را می‌شناسد. وقتی نام رستا را می‌شنود، چشم فیروزه‌ای‌اش برای لحظه‌ای خاموش می‌شود."
-	elif choice_path == "inspect_tarme" and memory_index == 2:
-		lines[1] = "در حافظه ترمه یک فایل قفل‌شده هست: «نگهبان هفتم». چرا رستا این نام را پاک نکرده؟"
-	elif choice_path == "seek_rasta" and memory_index == 2:
-		lines[1] = "اگر مُهرها از ما محافظت می‌کنند، چرا رستا از پشت آن‌ها کمک می‌خواهد؟"
-	if clue_path == "ask_guardians" and memory_index >= 3:
-		lines[2] = "حلقه شکسته با هفت خط... همان نشانی است که ماه‌دخت گفت. شاید وردان یکی از نگهبانان باشد."
+		lines[0] = "در حافظه ترمه، صدای رستا می‌گه: «من راه برگشت رو پیدا می‌کنم.»"
+	elif clue_path == "ask_guardians" and memory_index >= 2:
+		lines[1] = "نشان حلقه شکسته با هفت خط کنار نامی دیده می‌شه: وردان."
 	var index := clampi(memory_index - 1, 0, lines.size() - 1)
-	return [
-		{"speaker":"aatrin","left_character":"aatrin","right_character":"tarme","kind":"thought","expression":"worried" if index < 3 else "determined","text":lines[index],"typing_speed":29.0}
-	]
+	return [{"speaker":"aatrin","kind":"thought","expression":"determined","text":lines[index]}]
 
-static func get_vardan_lines(clue_path: String = "ask_hidden_list") -> Array:
-	var clue_line := "پس دفتر زیر برج شرقی را پیدا کردی. هنوز نمی‌دانی هر نام به چه بهایی پشت این مُهر مانده است."
+static func get_vardan_lines(clue_path: String = "ask_hidden_list", followup_choice: String = "ask_rasta_choice") -> Array:
+	var opening := "پس پژواک‌ها رو پیدا کردی و فهرست رو تا اینجا آوردی."
 	if clue_path == "ask_guardians":
-		clue_line = "حلقه شکسته را دیدی؟ پس ماه‌دخت نشان مرا هم به تو گفته است. سال‌هاست کسی جرئت نکرده آن را به یاد بیاورد."
+		opening = "ماه‌دخت نشون حلقه شکسته رو هم بهت گفته. دیگه نمی‌تونم پشت اسم پاک‌شده پنهان بشم."
+	var answer := "رستا خودش پشت مُهر موند تا کسی قربانی نشه."
+	if followup_choice == "ask_mahdokht_fear":
+		answer = "من می‌خواستم یارا رو با شکستن مُهرها برگردونم. ماه‌دخت درست می‌گه؛ بهای این کار رو مردم می‌دادن."
 	return [
-		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"determined","text":"سه پژواک را جمع کردی و دروازه را تا اینجا آوردی. درست مثل او..."},
-		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"worried","text":clue_line},
-		{"speaker":"aatrin","left_character":"aatrin","right_character":"vardan","expression":"angry","text":"تو کی هستی؟ چرا نام رستا را می‌دانی؟"},
-		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"sad","text":"من نگهبان مُهرها بودم. سال‌ها باور داشتم قفل‌کردن خاطره‌ها یعنی محافظت از مردم. حالا فقط می‌دانم پشت این قفل‌ها کسانی مانده‌اند که هنوز صدایمان را می‌شنوند."},
-		{"speaker":"aatrin","left_character":"aatrin","right_character":"vardan","expression":"worried","text":"پس چرا در را باز نمی‌کنی؟"},
-		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"angry","text":"چون یک‌بار خواستم همه‌چیز را با زور برگردانم. اگر مُهرها ناگهانی بشکنند، خاطره و هویت زندگان هم از هم می‌پاشد. این را به بهای سنگینی فهمیدم."},
-		{"speaker":"vardan","kind":"thought","expression":"sad","text":"اگر راه دیگری باشد... شاید هنوز دیر نشده باشد. اما اول باید ببینم نام چه کسی در این دفتر مانده است."}
+		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"determined","text":opening},
+		{"speaker":"aatrin","left_character":"aatrin","right_character":"vardan","expression":"angry","text":"تو نگهبان هفتمی؟ چرا اسم رستا و یارا توی یک فهرسته؟"},
+		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"sad","text":"یارا دختر من بود. نامش در خاموشی پاک شد. خواستم مُهرها رو بشکنم؛ اما رستا جلوی من ایستاد."},
+		{"speaker":"vardan","kind":"choice","expression":"worried","text":"می‌خوای حقیقت رستا رو بشنوی یا درباره یارا؟","choices":[
+			{"id":"vardan_rasta","text":"رستا چرا جلوی تو ایستاد؟","response":{"speaker":"vardan","expression":"sad","text":answer}},
+			{"id":"vardan_yara","text":"با شکستن مُهرها چه اتفاقی می‌افته؟","response":{"speaker":"vardan","expression":"worried","text":"مرز دو جهان فرو می‌ریزه. خاطره‌های زندگان هم از هم جدا می‌شن. هنوز راهی پیدا نکردم که کسی قربانی نشه."}}
+		]}
 	]
 
 static func get_seal_reveal_lines(choice_path: String, clue_path: String = "ask_hidden_list") -> Array:
-	var approach := "اول نام رستا را پیدا کن. باقی پاسخ‌ها بعد از آن."
+	var approach := "اول دنبال نام رستا اومدم. حالا می‌فهمم داستان فقط درباره او نیست."
 	if choice_path == "inspect_tarme":
-		approach = "اولین فایل سالم ترمه به اینجا اشاره می‌کرد. حالا می‌فهمم چرا."
+		approach = "فایل ترمه درست بود. اینجا همون جاییه که حافظه رستا قفل شده."
 	if clue_path == "ask_guardians":
-		approach = "حلقه شکسته با هفت خط... حالا می‌دانم نشان روی سنگ‌ها متعلق به نگهبان پیشین مُهرهاست."
+		approach += " نشان هفت‌خطی هم اینجاست."
 	return [
 		{"speaker":"aatrin","kind":"thought","expression":"determined","text":approach},
-		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"worried","text":"دفتر را لمس نکن. مُهر نام فقط یک فهرست نیست؛ هر اسمی که اینجا نوشته شده، به خاطره‌ای زنده در آن سوی جهان وصل است."},
-		{"speaker":"aatrin","left_character":"aatrin","right_character":"vardan","expression":"determined","text":"شش سال به من گفتند خواهرم وجود نداشته. دیگر نمی‌گذارم ترس شما تصمیم بگیرد چه کسی حق دارد به یاد آورده شود."},
-		{"speaker":"mahdokht","left_character":"mahdokht","right_character":"aatrin","expression":"surprised","text":"سنگ پاسخ داد... نگاه کن. نامی که از دفتر پاک شده، زیر مُهر هنوز نفس می‌کشد."},
-		{"speaker":"aatrin","kind":"thought","expression":"surprised","text":"رستا... نامش اینجاست. درست زیر مُهر نام. و پایین‌تر، یک نام دیگر: یارا."},
-		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"sad","text":"این نام را از کجا دیدی؟"},
-		{"speaker":"aatrin","kind":"thought","expression":"determined","text":"پس خاموشی بزرگ فقط یک داستان نبود. کسی همه این نام‌ها را از جهان پاک کرده؛ و رستا هنوز آن سوی مُهر منتظر است."}
+		{"speaker":"vardan","left_character":"aatrin","right_character":"vardan","expression":"worried","text":"دست به دفتر نزن. هر نام به خاطره‌ای زنده وصله."},
+		{"speaker":"mahdokht","left_character":"mahdokht","right_character":"aatrin","expression":"surprised","text":"چراغ خاموش روشن شد... نگاه کن، نام‌ها هنوز اینجان."},
+		{"speaker":"aatrin","kind":"thought","expression":"surprised","text":"رستا... و پایین‌تر، یارا. حالا می‌فهمم چرا هیچ‌کدوم از این دو نفر نمی‌خواستن مُهر شکسته بشه."}
 	]

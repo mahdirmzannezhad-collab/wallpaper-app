@@ -38,3 +38,18 @@ The CI pipeline must pass Godot import, script parsing, headless startup, story 
 - Aatrin has four-frame idle/run loops. Tarme has a four-frame wing-beat loop. Motion changes use a short 110 ms crossfade.
 - New painterly art uses linear texture filtering; the game remains offline-capable.
 - Smoke tests verify landscape orientation, expanded viewport scaling, new icon/background files and hero/companion frame counts.
+
+
+## 0.9 Gameplay and presentation pass
+- Replaced flat polygon platform visuals with a painted Persian stone platform strip; collision shapes remain simple and inexpensive.
+- Added six environmental props: arch, lantern, carved pillar, brazier, memory flower and rubble.
+- Rebuilt the Wraith using its 4×2 pose atlas with hover, charge/dash and dissolve loops; removed the old geometric aura drawing.
+- Corrected sprite atlas regions to the actual downsampled repository assets: 392×392 Aatrin/Tarme cells and 784×784 story-character halves.
+- Added buffered jumps, coyote time, variable jump height, ground/air acceleration and smoother deceleration.
+- Added real playable character switching: Tarme flies, climbs, glides and descends; Aatrin handles ground traversal and jumping.
+- Camera now uses a gentle look-ahead and vertical anticipation; the panorama uses a smooth horizontal and vertical parallax target.
+- Collecting an echo no longer opens a blocking cinematic. It is recorded in Aatrin's journal and gameplay continues.
+- Added a second intentional conversation with Mahdokht after the three required echoes, which unlocks the seal sequence.
+- Shortened and reorganized Chapter One dialogue to use brief, natural exchanges and choices at story milestones.
+- Added Android keyboard mappings for character switching (V) and descent (S/down).
+- Tests now cover textured traversal surfaces, world props, Wraith action loops, playable Tarme switching, free-roam echo collection and the staged return conversation.
