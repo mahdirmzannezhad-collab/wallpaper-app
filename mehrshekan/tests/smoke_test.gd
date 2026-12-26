@@ -22,8 +22,8 @@ func _run_smoke_test() -> void:
 		return
 		quit(1)
 		return
-	if not ResourceLoader.exists("res://assets/icons/mehrshekan_icon.jpg") or not ResourceLoader.exists("res://assets/backgrounds/azarkuh_hq.jpg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_platform_strip.jpg") or not ResourceLoader.exists("res://assets/props/azarkuh_world_props.jpg") or not ResourceLoader.exists("res://assets/enemies/memory_wraith_hq_atlas.jpg") or not ResourceLoader.exists("res://assets/props/seal_shrine_sprite.jpg") or not ResourceLoader.exists("res://assets/collectibles/memory_blossom_sprite.jpg"):
-		push_error("Smoke test failed: required 0.9 art files are missing.")
+	if not ResourceLoader.exists("res://assets/icons/mehrshekan_icon.jpg") or not ResourceLoader.exists("res://assets/backgrounds/azarkuh_hq.jpg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_platform_strip.jpg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_main_ground.svg") or not ResourceLoader.exists("res://assets/tiles/azarkuh_floating_ledge.svg") or not ResourceLoader.exists("res://assets/props/azarkuh_world_props.jpg") or not ResourceLoader.exists("res://assets/enemies/memory_wraith_hq_atlas.jpg") or not ResourceLoader.exists("res://assets/props/seal_shrine_sprite.jpg") or not ResourceLoader.exists("res://assets/collectibles/memory_blossom_sprite.jpg"):
+		push_error("Smoke test failed: required 0.10 art files are missing.")
 		quit(1)
 		return
 	var menu = game.get("main_menu")
@@ -182,7 +182,7 @@ func _run_smoke_test() -> void:
 		return
 	# Terrain should be image-driven, not geometric placeholder polygons.
 	var phase_platforms := game.get_tree().get_nodes_in_group("phase_platforms")
-	if phase_platforms.size() < 16:
+	if phase_platforms.size() < 15:
 		push_error("Smoke test failed: traversal platform layout is too small.")
 		quit(1)
 		return
@@ -191,36 +191,60 @@ func _run_smoke_test() -> void:
 		push_error("Smoke test failed: ground platforms are not using the new stone tile art.")
 		quit(1)
 		return
-	var safe_ground_segments := game.get_tree().get_nodes_in_group("safe_ground_segments")
-	if safe_ground_segments.size() < 4:
-		push_error("Smoke test failed: expected four safe ground spans, found %d." % safe_ground_segments.size())
+	var main_ground := game.get_node_or_null("MainSafeGround") as StaticBody2D
+	if main_ground == null:
+		push_error("Smoke test failed: the continuous MainSafeGround collider is missing.")
 		quit(1)
 		return
-	var floor_intervals: Array = []
-	for platform in safe_ground_segments:
-		var collision = platform.get_node_or_null("CollisionShape2D")
-		if collision == null or not collision.shape is RectangleShape2D:
-			push_error("Smoke test failed: a safe ground span has no rectangular collision surface.")
+	var ground_collision := main_ground.get_node_or_null("GroundCollision") as CollisionShape2D
+	if ground_collision == null or ground_collision.shape == null:
+		push_error("Smoke test failed: MainSafeGround has no collision shape.")
+		quit(1)
+		return
+	var ground_shape := ground_collision.shape as RectangleShape2D
+	if ground_shape == null:
+		push_error("Smoke test failed: MainSafeGround collision is not a rectangle: %s." % ground_collision.shape.get_class())
+		quit(1)
+		return
+	var ground_left := main_ground.position.x - ground_shape.size.x * 0.5
+	var ground_right := main_ground.position.x + ground_shape.size.x * 0.5
+	var ground_top := main_ground.position.y - ground_shape.size.y * 0.5
+	if ground_shape.size.x < 4200.0 or ground_left > 0.0 or ground_right < 3680.0 or absf(ground_top - 665.0) > 1.0:
+		push_error("Smoke test failed: continuous ground does not cover the full chapter route.")
+		quit(1)
+		return
+	if main_ground.collision_layer != 1 or main_ground.collision_mask != 1:
+		push_error("Smoke test failed: main ground collision layer or mask is disabled.")
+		quit(1)
+		return
+
+	# Ray tests verify the actual physics surface at multiple separated world positions.
+	await physics_frame
+	var space := game.get_world_2d().direct_space_state
+	var ray_exclude: Array[RID] = [player.get_rid()]
+	for test_x in [420.0, 1450.0, 2000.0, 2500.0, 3700.0, 4000.0]:
+		var ray := PhysicsRayQueryParameters2D.create(Vector2(test_x, 640.0), Vector2(test_x, 700.0), 1)
+		ray.exclude = ray_exclude
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty() or hit.get("collider") != main_ground:
+			push_error("Smoke test failed: safe ground ray check missed at x=%s." % test_x)
 			quit(1)
 			return
-		var width := (collision.shape as RectangleShape2D).size.x
-		floor_intervals.append([platform.position.x - width * 0.5, platform.position.x + width * 0.5])
-	floor_intervals.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
-	var floor_end := float(floor_intervals[0][1])
-	if float(floor_intervals[0][0]) > 0.0:
-		push_error("Smoke test failed: the starting floor begins after the player spawn.")
+
+	# A missed jump returns to the latest checkpoint instead of ending the run.
+	var health_before_fall := int(player.health)
+	player.global_position = Vector2(700.0, 950.0)
+	game.call("_process", 0.016)
+	if player.global_position.y > 680.0 or int(player.health) != health_before_fall - 1 or not bool(player.invulnerable):
+		push_error("Smoke test failed: falling did not trigger safe checkpoint recovery.")
 		quit(1)
 		return
-	for interval in floor_intervals:
-		if float(interval[0]) > floor_end + 1.0:
-			push_error("Smoke test failed: there is a deadly gap in the main ground route.")
-			quit(1)
-			return
-		floor_end = maxf(floor_end, float(interval[1]))
-	if floor_end < 3680.0:
-		push_error("Smoke test failed: the safe main route ends before the chapter exit.")
-		quit(1)
-		return
+	player.health = health_before_fall
+	player.invulnerable = false
+	player.hurt_timer = 0.0
+	player.global_position = Vector2(120.0, 630.0)
+	player.velocity = Vector2.ZERO
+
 	var prop_count := 0
 	for child in game.get_children():
 		if child.name.begins_with("AzarkuhProp_"):

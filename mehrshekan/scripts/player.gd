@@ -7,13 +7,13 @@ signal player_hurt
 signal character_switched(character_name: String)
 
 const CharacterArt = preload("res://scripts/character_art.gd")
-const WALK_SPEED := 278.0
-const FLIGHT_SPEED := 255.0
-const JUMP_VELOCITY := -650.0
-const GRAVITY := 1550.0
-const MAX_FALL_SPEED := 850.0
-const COYOTE_WINDOW := 0.14
-const JUMP_BUFFER_WINDOW := 0.15
+const WALK_SPEED := 292.0
+const FLIGHT_SPEED := 278.0
+const JUMP_VELOCITY := -710.0
+const GRAVITY := 1480.0
+const MAX_FALL_SPEED := 780.0
+const COYOTE_WINDOW := 0.18
+const JUMP_BUFFER_WINDOW := 0.20
 
 var facing: int = 1
 var world_phase: int = 0
@@ -40,6 +40,9 @@ var capsule: CapsuleShape2D
 func _ready() -> void:
 	collision_layer = 1
 	collision_mask = 1
+	floor_snap_length = 14.0
+	floor_max_angle = deg_to_rad(52.0)
+	floor_stop_on_slope = true
 	body_shape = CollisionShape2D.new()
 	capsule = CapsuleShape2D.new()
 	capsule.radius = 17.0
@@ -66,7 +69,7 @@ func _ready() -> void:
 	camera = Camera2D.new()
 	camera.position = Vector2(0.0, -58.0)
 	camera.position_smoothing_enabled = true
-	camera.position_smoothing_speed = 9.0
+	camera.position_smoothing_speed = 7.5
 	camera.limit_left = -80
 	camera.limit_top = -140
 	camera.limit_right = 4380

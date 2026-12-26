@@ -11,6 +11,8 @@ const MainMenuScript = preload("res://scripts/main_menu.gd")
 const CharacterArt = preload("res://scripts/character_art.gd")
 const AZARKUH_BACKGROUND: Texture2D = preload("res://assets/backgrounds/azarkuh_hq.jpg")
 const PLATFORM_ATLAS: Texture2D = preload("res://assets/tiles/azarkuh_platform_strip.jpg")
+const MAIN_GROUND_TEXTURE: Texture2D = preload("res://assets/tiles/azarkuh_main_ground.svg")
+const FLOATING_LEDGE_TEXTURE: Texture2D = preload("res://assets/tiles/azarkuh_floating_ledge.svg")
 const WORLD_PROPS_ATLAS: Texture2D = preload("res://assets/props/azarkuh_world_props.jpg")
 
 const LEVEL_END := 3680.0
@@ -119,7 +121,7 @@ func _process(delta: float) -> void:
 		if player.global_position.x >= next_checkpoint_x:
 			checkpoint_position = Vector2(minf(player.global_position.x, LEVEL_END - 80.0), 630.0)
 			next_checkpoint_x += 850.0
-		if player.global_position.y > 1080.0:
+		if player.global_position.y > 930.0:
 			# A missed optional ledge never erases the player's progress.
 			player.global_position = checkpoint_position
 			player.velocity = Vector2.ZERO
@@ -224,12 +226,9 @@ func _update_background_tint() -> void:
 		background_texture_rect.modulate = tint
 
 func _build_level() -> void:
-	# Four overlapping ground spans create one uninterrupted, safe main route.
-	# Optional upper ledges remain the place for jumping and alternate-world exploration.
-	_add_platform(505.0, 750.0, 1030.0, 170.0, -1, Color.WHITE)
-	_add_platform(1500.0, 750.0, 1030.0, 170.0, -1, Color.WHITE)
-	_add_platform(2500.0, 750.0, 1030.0, 170.0, -1, Color.WHITE)
-	_add_platform(3500.0, 750.0, 1030.0, 170.0, -1, Color.WHITE)
+	# One continuous collision floor guarantees a safe route from spawn to the chapter gate.
+	# The upper ledges are optional exploration routes, never mandatory ground.
+	_add_platform(2000.0, 760.0, 4220.0, 190.0, -1, Color.WHITE)
 
 	_add_platform(320, 590, 150, 24, 0, Color.WHITE)
 	_add_platform(560, 545, 170, 24, 0, Color.WHITE)
@@ -266,38 +265,50 @@ func _build_level() -> void:
 	_update_phase_objects()
 
 func _add_platform(x: float, y: float, w: float, h: float, required_phase: int, tint: Color) -> void:
+	var is_main_ground := required_phase == -1 and w >= 4000.0
 	var body := StaticBody2D.new()
+	body.name = "MainSafeGround" if is_main_ground else "FloatingLedge_%03d" % get_child_count()
 	body.position = Vector2(x, y)
+	body.collision_layer = 1
+	body.collision_mask = 1
 	body.add_to_group("phase_platforms")
 	body.set_meta("required_phase", required_phase)
+
 	var collision := CollisionShape2D.new()
+	collision.name = "GroundCollision" if is_main_ground else "CollisionShape2D"
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(w, h)
 	collision.shape = shape
-	collision.one_way_collision = required_phase != -1
-	collision.one_way_collision_margin = 12.0
+	collision.one_way_collision = not is_main_ground
+	collision.one_way_collision_margin = 10.0
 	body.add_child(collision)
-	body.set_meta("is_ground_segment", required_phase == -1 and w >= 900.0)
-	if required_phase == -1 and w >= 900.0:
-		body.add_to_group("safe_ground_segments")
 
-	var platform_atlas := AtlasTexture.new()
-	platform_atlas.atlas = PLATFORM_ATLAS
-	# A full-width strip for the main path; compact crop for small floating ledges.
-	platform_atlas.region = Rect2(0.0, 310.0, 1024.0 if w >= 500.0 else 256.0, 150.0)
+	if is_main_ground:
+		body.add_to_group("safe_ground_segments")
+		body.set_meta("safe_ground_width", w)
+		body.set_meta("safe_ground_top", y - h * 0.5)
+
 	var surface := TextureRect.new()
 	surface.name = "StonePlatformTexture"
-	surface.texture = platform_atlas
-	surface.position = Vector2(-w * 0.5, -h * 0.5)
-	surface.size = Vector2(w, maxf(72.0, h))
+	if is_main_ground:
+		surface.texture = MAIN_GROUND_TEXTURE
+		# Align the irregular painted rim exactly with the continuous invisible collider.
+		surface.position = Vector2(-w * 0.5, -h * 0.5 - 32.0)
+		surface.size = Vector2(w, h + 32.0)
+		surface.stretch_mode = TextureRect.STRETCH_TILE
+	else:
+		surface.texture = FLOATING_LEDGE_TEXTURE
+		# The painted rock lip overhangs the narrower one-way collision box.
+		surface.position = Vector2(-w * 0.5 - 9.0, -47.0)
+		surface.size = Vector2(w + 18.0, 94.0)
+		surface.stretch_mode = TextureRect.STRETCH_SCALE
 	surface.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	surface.stretch_mode = TextureRect.STRETCH_SCALE
-	surface.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	surface.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	surface.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if required_phase == 1:
-		surface.modulate = Color(0.76, 0.82, 1.0, 1.0)
+		surface.modulate = Color(0.78, 0.86, 1.0, 1.0)
 	elif required_phase == 0:
-		surface.modulate = Color(1.0, 0.98, 0.87, 1.0)
+		surface.modulate = Color(1.0, 0.98, 0.91, 1.0)
 	else:
 		surface.modulate = Color.WHITE
 	body.add_child(surface)
