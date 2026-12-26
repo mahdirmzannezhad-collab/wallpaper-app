@@ -193,10 +193,10 @@ func _run_smoke_test() -> void:
 		return
 	var floor_intervals: Array = []
 	for platform in phase_platforms:
-		if bool(platform.get_meta("is_ground_segment", false)):
-			var collision = platform.get_node_or_null("CollisionShape2D")
-			if collision and collision.shape is RectangleShape2D:
-				var width := (collision.shape as RectangleShape2D).size.x
+		var collision = platform.get_node_or_null("CollisionShape2D")
+		if int(platform.get_meta("required_phase", -1)) == -1 and collision and collision.shape is RectangleShape2D:
+			var width := (collision.shape as RectangleShape2D).size.x
+			if width >= 900.0:
 				floor_intervals.append([platform.position.x - width * 0.5, platform.position.x + width * 0.5])
 	if floor_intervals.size() < 4:
 		push_error("Smoke test failed: safe continuous ground segments are missing.")
