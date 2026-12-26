@@ -7,7 +7,7 @@ Chapter One now uses a unified Persian-fantasy pixel-art direction: deep navy st
 - `assets/backgrounds/azarkuh_ruins_07.jpg`: 16:9 painted gameplay/menu/cinematic environment.
 - `assets/characters/aatrin_sprite_atlas.jpg`: 4×3 action atlas for Aatrin.
 - `assets/characters/rasta_portrait.jpg`: isolated Rasta character portrait.
-- `assets/characters/tarme_sprite_atlas.jpg`: 4×2 companion atlas for Tarme, including a shadow-form panel.
+- `assets/characters/tarme_sprite_atlas.jpg`: 4×2 magenta-keyed companion atlas for Tarme, including a shadow-form panel.
 - `assets/characters/story_npc_atlas_magenta.jpg`: two-panel atlas for Mahdokht and Vardan.
 - `assets/enemies/memory_wraith_atlas.jpg`: 4×2 memory-wraith action atlas.
 
@@ -15,7 +15,7 @@ Chapter One now uses a unified Persian-fantasy pixel-art direction: deep navy st
 - `character_art.gd` renders the characters through AnimatedSprite2D and AtlasTexture regions; the former polygon-drawn character bodies are no longer used for the hero, Tarme, or the two story NPCs.
 - The character atlas backgrounds are removed by per-atlas canvas shaders at runtime. The source images remain self-contained JPEG assets, so the game remains offline-capable.
 - The wraith uses an AnimatedSprite2D atlas; collision, patrol, hit, phase and dissolve logic are preserved.
-- The Azarkuh environment is a horizontally tiled, screen-space parallax strip. Its background scrolls at 18% of player travel to preserve foreground readability while providing depth.
+- The Azarkuh environment is a single overscanned screen-space panorama. Its background scrolls at 5.5% of player travel to preserve foreground readability without repeating the image or exposing a tile seam.
 - The menu and phone-cinematic backdrop share the same environment art and palette.
  
 ## Atlas notes

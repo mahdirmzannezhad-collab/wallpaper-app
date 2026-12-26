@@ -39,7 +39,6 @@ var seal_pylons: Array = []
 var pylon_count: int = 0
 var background_layer: CanvasLayer
 var background_texture_rect: TextureRect
-var background_repeat_rect: TextureRect
 var phase_flash_rect: ColorRect
 var phase: int = 0
 var phase_energy: float = 100.0
@@ -154,11 +153,8 @@ func _build_background() -> void:
 	background_layer.layer = -20
 	add_child(background_layer)
 	background_texture_rect = _make_background_strip()
-	background_texture_rect.position = Vector2(0.0, -24.0)
+	background_texture_rect.position = Vector2(-210.0, -120.0)
 	background_layer.add_child(background_texture_rect)
-	background_repeat_rect = _make_background_strip()
-	background_repeat_rect.position = Vector2(1360.0, -24.0)
-	background_layer.add_child(background_repeat_rect)
 	var background_shade := ColorRect.new()
 	background_shade.color = Color(0.012, 0.022, 0.041, 0.16)
 	background_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -174,7 +170,7 @@ func _make_background_strip() -> TextureRect:
 	var strip := TextureRect.new()
 	strip.texture = AZARKUH_BACKGROUND
 	strip.position = Vector2.ZERO
-	strip.size = Vector2(1360.0, 768.0)
+	strip.size = Vector2(1700.0, 960.0)
 	strip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	strip.stretch_mode = TextureRect.STRETCH_SCALE
 	strip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -182,20 +178,17 @@ func _make_background_strip() -> TextureRect:
 	return strip
 
 func _update_background_scroll() -> void:
-	if not is_instance_valid(background_texture_rect) or not is_instance_valid(background_repeat_rect):
+	if not is_instance_valid(background_texture_rect):
 		return
 	var world_x := player.global_position.x if is_instance_valid(player) else player_start.x
 	var travel := clampf(world_x - player_start.x, 0.0, LEVEL_END - player_start.x)
-	var offset := -travel * 0.18
-	background_texture_rect.position.x = offset
-	background_repeat_rect.position.x = 1360.0 + offset
+	# One overscanned panorama avoids a visible repeat seam while drifting at 5.5% of player travel.
+	background_texture_rect.position.x = -210.0 - travel * 0.055
 
 func _update_background_tint() -> void:
 	var tint := Color(0.78, 0.75, 0.94, 1.0) if phase == 1 else Color(1.0, 0.96, 0.87, 1.0)
 	if is_instance_valid(background_texture_rect):
 		background_texture_rect.modulate = tint
-	if is_instance_valid(background_repeat_rect):
-		background_repeat_rect.modulate = tint
 
 func _build_level() -> void:
 	_add_platform(0, 720, 780, 110, -1, Color(0.18,0.22,0.25))

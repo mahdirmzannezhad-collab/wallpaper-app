@@ -51,7 +51,7 @@ func _build_visual() -> void:
 shader_type canvas_item;
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
-	if (c.r > 0.56 && c.b > 0.22 && c.g < 0.19 && c.r - c.g > 0.42 && c.b - c.g > 0.22 && c.r > c.b * 1.25) {
+	if (c.r > 0.56 && c.b > 0.22 && c.g < 0.19 && c.r - c.g > 0.42 && c.b - c.g > 0.22) {
 		c.a = 0.0;
 	}
 	COLOR = c;

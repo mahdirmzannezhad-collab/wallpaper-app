@@ -153,7 +153,7 @@ func _build_frames() -> SpriteFrames:
 			_add_animation(frames, "hurt", TARME_ATLAS, [_tarme_region(6)], 1.0)
 			_add_animation(frames, "attack", TARME_ATLAS, [_tarme_region(2)], 1.0)
 			_add_animation(frames, "thought", TARME_ATLAS, [_tarme_region(4)], 1.0)
-			_add_animation(frames, "shadow", TARME_ATLAS, [_tarme_region(7)], 1.0)
+			_add_animation(frames, "shadow", TARME_ATLAS, [_tarme_region(6)], 1.0)
 	return frames
 
 func _add_animation(frames: SpriteFrames, animation_name: String, texture: Texture2D, regions: Array, speed: float) -> void:
@@ -178,7 +178,7 @@ func _tarme_region(index: int) -> Rect2:
 
 func _key_mode() -> int:
 	if character_id == Character.TARME:
-		return 2
+		return 1
 	if character_id == Character.AATRIN:
 		return 3
 	if character_id == Character.RASTA or character_id == Character.MAHDOKHT or character_id == Character.VARDAN:
@@ -202,7 +202,7 @@ void fragment() {
 		}
 	}
 	if (key_mode == 1 || key_mode == 3) {
-		if (texel.r > 0.56 && texel.b > 0.22 && texel.g < 0.19 && texel.r - texel.g > 0.42 && texel.b - texel.g > 0.22 && texel.r > texel.b * 1.25) {
+		if (texel.r > 0.56 && texel.b > 0.22 && texel.g < 0.19 && texel.r - texel.g > 0.42 && texel.b - texel.g > 0.22) {
 			texel.a = 0.0;
 		}
 	} else if (key_mode == 2) {

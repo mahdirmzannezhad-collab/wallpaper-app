@@ -66,8 +66,7 @@ func _run_smoke_test() -> void:
 
 	var player = game.get("player")
 	var fixed_background: TextureRect = game.get("background_texture_rect")
-	var repeat_background: TextureRect = game.get("background_repeat_rect")
-	if fixed_background == null or fixed_background.texture == null or repeat_background == null:
+	if fixed_background == null or fixed_background.texture == null:
 		push_error("Smoke test failed: painted parallax background is missing.")
 		quit(1)
 		return
@@ -102,8 +101,8 @@ func _run_smoke_test() -> void:
 	var background_before_move := fixed_background.position.x
 	player.global_position.x += 720.0
 	game.call("_process", 0.016)
-	if fixed_background.position.x >= background_before_move or absf(repeat_background.position.x - fixed_background.position.x - 1360.0) > 0.01:
-		push_error("Smoke test failed: the painted parallax strip did not scroll and tile correctly.")
+	if fixed_background.position.x >= background_before_move or fixed_background.position.x < -500.0:
+		push_error("Smoke test failed: the painted parallax panorama did not scroll within its safe bounds.")
 		quit(1)
 		return
 	if str(game.get("mahdokht_clue")) != "ask_guardians":
